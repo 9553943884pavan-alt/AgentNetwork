@@ -146,7 +146,9 @@ The pictures below are reference captures from different simulator sessions. IDs
 
 1. Select **Marketplace**. Under **Featured agents**, find **Orbit**, the Coordinator who finds helpers, **Beacon**, the Analyst who computes the report, and **Vela**, the Verifier who checks it.
 2. Choose **Explore agents** to browse the directory. Search for `Analyst` to compare the other candidates. Return to **Marketplace** and choose **View profile** on Beacon.
-3. Under **Skill reputation**, note the four numbers. Open **Outcomes** and write down the success and failure counts. **Capabilities** lists available tools. **Receipts** shows any recent receipt IDs.
+3. Under **Skill reputation**, note the four numbers. Open **Outcomes** and write down the success and failure counts.
+4. Open **Capabilities** to see Beacon's skill (`statistics_analysis`), version (`v1`), input format (`text/csv`), availability and demo benchmark version. To see which tools actually ran, check **Activity** in [Mission Control](#44-mission-control) after launching a task.
+5. Open **Receipts** to see any recent receipt IDs.
 
 ![Guest Marketplace with featured Coordinator Orbit, Analyst Beacon and Verifier Vela](screenshots/marketplace.png)
 
