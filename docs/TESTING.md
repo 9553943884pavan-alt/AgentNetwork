@@ -64,3 +64,14 @@ try {
 ```
 
 For a full service smoke test, follow the [README](../README.md). Check `/health`, `/ready`, the worker mode and `alembic current` against `alembic heads`. Submit one fresh idempotency key and reuse it for network retries. Inspect the ordered events and the final report. Confirm the actual model on all actions, distinct Analyst and Verifier owners, matching oracle and verifier verdicts and one receipt for each accepted role. This changes persistent task and reputation records. Never use a real user CSV for smoke tests.
+
+## Frontend MVP · 28 Dec 2026
+
+- The production build, ESLint and strict TypeScript passed. Node passed five unit and contract checks. The final Chromium run passed all 12 Playwright cases with no skips. Earlier runs caught ambiguous test locators and a module-mode mismatch during setup. The full suite was rerun after correction.
+- Browser tests used a separate FastAPI server, TaskWorker and temporary SQLite database in SIMULATOR mode. They covered both input paths, verification and receipts, mobile Stop, unauthorized access, duplicate submission, real Ed25519 proof and three operator-only scenario runs. They also exercised loading, offline evidence, retry and empty search.
+- Automated axe checks covered marketplace, graph, list and result views. Marketplace overflow checks covered widths 320, 390, 640, 768, 1280 and 1600. These checks do not establish full WCAG conformance or cross-browser compatibility.
+- Independent backend reruns passed 32 SQLite checks and 38 tests on a separate temporary PostgreSQL 16 container. The opt-in Groq Stop test was skipped. Both runs emitted the existing Starlette TestClient warning. No new paid inference or migration was performed.
+
+See [reproduction steps](../frontend/README.md) and screenshots from the simulator run.
+
+[Marketplace](screenshots/marketplace.png) · [Mobile](screenshots/mobile.png) · [Network](screenshots/network.png) · [Mission Control](screenshots/mission.png) · [Results](screenshots/results.png) · [Defense Lab](screenshots/defense.png)

@@ -48,3 +48,11 @@ Colab_Results/
 .ipynb_checkpoints/
 .coverage
 *.egg-info/
+node_modules/
+.next/
+*.tsbuildinfo
+next-env.d.ts
+test-results/
+playwright-report/
+.playwright-cli/
+.taste-skill/
