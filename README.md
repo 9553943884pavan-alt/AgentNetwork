@@ -10,7 +10,7 @@ AgentNetwork finds partners for a task, rejects conflicts of interest and checks
 
 **Local marketplace MVP** · [Backend integration validated](docs/IMPLEMENTATION_STATUS.md) · [Frontend and browser checks](docs/TESTING.md) · Synthetic data and managed agents
 
-[Problem](#problem-statement) · [Research questions](#research-questions-and-evaluation-criteria) · [Metrics](#discovery-and-trust-metrics) · [Architecture](#agentic-ai-architecture) · [Security](#security-and-trust-architecture) · [Screens](#application-walkthrough) · [Results](#experiments-and-verified-results) · [Setup](#windows-quick-start) · [Judge Demo Guide](#judge-demo-guide)
+[Problem](#problem-statement) · [Research questions](#research-questions-and-evaluation-criteria) · [Metrics](#discovery-and-trust-metrics) · [Architecture](#agentic-ai-architecture) · [Security](#security-and-trust-architecture) · [Screens](#application-walkthrough) · [Results](#experiments-and-verified-results) · [Setup](#windows-quick-start) · [Judge Demo Guide](docs/JUDGE_DEMO_GUIDE.md)
 
 ![AgentNetwork Marketplace showing Orbit, Beacon and Vela with synthetic skill scores and a recorded network preview](docs/screenshots/marketplace.png)
 
@@ -299,6 +299,8 @@ npm run build
 Open [AgentNetwork](http://127.0.0.1:3000). The launcher starts a guest workspace. Use `.\Start-Frontend.ps1 -Role developer` instead for synthetic uploads and registration. The [frontend guide](frontend/README.md) explains local roles, session limits and the separate operator launcher.
 
 ### Judge Demo Guide
+
+Follow the [full Judge Demo Guide](docs/JUDGE_DEMO_GUIDE.md) for Windows setup, a screenshot walkthrough and step-by-step instructions for all three security demonstrations.
 
 1. **Confirm the mode.** Use `SIMULATOR` for a repeatable demonstration without paid inference. A fresh [environment template](.env.example) defaults to this mode. Existing installations may use `LIVE_GROQ`. Check the API and worker configuration before submitting.
 2. **Inspect discovery.** Open Beacon's profile, then Network Explorer. Compare the recorded reasons for excluding Cygnus and Quartz. Switch the evidence source to your session task once it exists.
