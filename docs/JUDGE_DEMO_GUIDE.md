@@ -20,12 +20,12 @@ Think of an agent as a software teammate with a particular job and a short list 
 
 ## 2. Before you begin
 
-Use a trusted Windows laptop, a modern browser and fictional data. The [repository](https://github.com/9553943884pavan-alt/AgentNetwork) is private. Accept an invitation or ask the maintainer for access first.
+Use a trusted Windows laptop, a modern browser and fictional data. Anyone can browse or clone the [public repository](https://github.com/9553943884pavan-alt/AgentNetwork) without a GitHub account. The demo runs locally and uses its own credentials.
 
 | What you need | When you need it |
 | --- | --- |
 | PowerShell 7.4 or newer, Docker Desktop running Linux containers with Compose, Node.js 24 with npm | Standard Windows walkthrough. Choose PowerShell 7 in Windows Terminal. Docker provides PostgreSQL and backend Python. |
-| Git and an account with repository access | To clone. The commands below also use GitHub CLI (`gh`) for sign-in and cloning. Already have an authorized checkout? Skip cloning. |
+| Git | Clone the source over HTTPS. Skip cloning if you already have a checkout. |
 | Python with the Windows `py` launcher, pip and a test environment | Required on the laptop for the clickable Defense Lab and the optional signing exercise. Use Python 3.12 for these commands. The [package](../pyproject.toml) declares 3.11 or newer. |
 | Groq account or API key | Optional for a separate live experiment. **Leave the key blank for this entire guide.** |
 
@@ -54,24 +54,18 @@ docker compose version
 node -v
 npm -v
 git --version
-gh --version
 py -3.12 --version
 ```
 
-Look for PowerShell 7.4+, `linux`, a Compose version, Node `v24.x` and version numbers for the other tools. A missing Python can wait until section 5.
+Look for PowerShell 7.4+, `linux`, a Compose version, Node `v24.x` and version numbers for the other tools. A missing Python can wait until section 5. If you already have a checkout, open its root in **A** and skip to section 3.2.
 
 ```powershell
-# Check whether the GitHub CLI is signed in.
-gh auth status
-# Download the private repository using that account.
-gh repo clone 9553943884pavan-alt/AgentNetwork
+git clone https://github.com/9553943884pavan-alt/AgentNetwork.git
 # Enter the new project folder.
 Set-Location .\AgentNetwork
 # Display the root path for window B.
 Get-Location
 ```
-
-If sign-in is missing, run `gh auth login`, follow the browser prompts and repeat the status check before cloning. Keep sign-in output private. With Git already authenticated for HTTPS, `git clone https://github.com/9553943884pavan-alt/AgentNetwork.git` is an alternative to the `gh repo clone` line. Use just one clone command. If you already have the checkout, start in its root.
 
 ### 3.2 Create private local settings
 
@@ -369,7 +363,7 @@ The [delivery audit revision](https://github.com/9553943884pavan-alt/AgentNetwor
 
 | Check | Observed in the delivery audit |
 | --- | --- |
-| Fresh setup | Private clone, random local credentials, Compose build, healthy PostgreSQL, Alembic current and head `0001_initial`, API alive and ready, API and worker in `SIMULATOR`, `npm ci`, frontend build and Python test environment. |
+| Fresh setup | The audit used a clone made while the repository was private. It covered random local credentials, Compose build, healthy PostgreSQL, Alembic current and head `0001_initial`, API alive and ready, API and worker in `SIMULATOR`, `npm ci`, frontend build and Python test environment. |
 | Chromium and PostgreSQL | Task `82a4266b-28d7-4840-9cf9-48a0034e9d8d` had 21 events, 12 tool actions, two passes, 500 raw rows, 480 valid and 20 excluded. Three outcomes and three receipts were stored. The clipboard matched the selected ID, and the three participating profiles showed the same IDs as the result. Beacon moved from 8 to 9 successes. |
 | Stop and restart | Both immediate Stop and the worker-paused exercise ended in `CANCELLED` before any tools ran. Each had zero actions, outcomes and receipts. After Compose stop and start, the completed task, both cancellations and all three receipts persisted. A fresh Guest session had empty history. |
 | Developer | The Python example signed the browser's actual challenge using a disposable key. Verification succeeded and the registration remained pending certification. |
@@ -387,11 +381,11 @@ The [delivery audit revision](https://github.com/9553943884pavan-alt/AgentNetwor
 
 ## 9. Troubleshooting
 
-Unless marked **B**, run commands in **A** at the repository root. Keep credentials, sign-in output and logs private.
+Unless marked **B**, run commands in **A** at the repository root. Keep credentials and logs private.
 
 | Symptom | Likely cause | Safe recovery |
 | --- | --- | --- |
-| Clone reports “Repository not found” or permission denied | Wrong GitHub account or no private access | Run `gh auth status` and `gh repo view 9553943884pavan-alt/AgentNetwork`. Sign in with `gh auth login` if needed. Ask the owner to grant access if the correct account still cannot see it. |
+| Clone fails or prompts for credentials | Incorrect URL, SSH rewrite or network restriction | Check the [public repository](https://github.com/9553943884pavan-alt/AgentNetwork) in a browser. Run `git ls-remote https://github.com/9553943884pavan-alt/AgentNetwork.git HEAD` to check HTTPS access. If it returns a commit, retry section 3.1 in a writable parent folder. |
 | Docker reports a pipe or daemon connection error | Docker Desktop is stopped or starting | Open Docker Desktop, wait for the engine and rerun `docker info --format '{{.OSType}}'`. Use Linux containers. |
 | PostgreSQL is starting or `/ready` fails | Database or API initialization is incomplete | Run `docker compose ps -a` and `docker compose exec -T postgres pg_isready -U agentapi -d agentnetwork`. Wait for “accepting connections”, then retry `Invoke-RestMethod http://127.0.0.1:8000/ready`. If the API exited, inspect `docker compose logs --tail 30 api` locally. Preserve the original password. |
 | Port 3000 or 8000 is already in use | Another website or Compose project owns it | Run `Get-NetTCPConnection -State Listen -LocalPort 3000,8000 -ErrorAction SilentlyContinue`. Identify the owner with `Get-Process -Id` followed by the displayed process number. Stop only your own known foreground server with **Ctrl+C** or ask its owner. Retry the affected startup step. |

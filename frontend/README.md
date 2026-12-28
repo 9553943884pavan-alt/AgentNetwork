@@ -71,7 +71,7 @@ Unit tests use Node's built-in `node:test` and `node:assert/strict`. The separat
 
 ### Run on Windows
 
-Use **Node.js 24** with npm, **PowerShell 7.4+** and Docker Desktop with Linux containers and Compose. These are the project's workstation targets. The package does not declare a Node `engines` constraint. Use Git with private repository access. Host Python is optional for normal browsing, uploads and tasks. Use Python 3.12 for the lab and browser suite.
+Use **Node.js 24** with npm, **PowerShell 7.4+** and Docker Desktop with Linux containers and Compose. These are the project's workstation targets. The package does not declare a Node `engines` constraint. Use Git to [clone the public repository over HTTPS](../README.md#windows-quick-start) without signing in. Host Python is optional for normal browsing, uploads and tasks. Use Python 3.12 for the lab and browser suite.
 
 **Root terminal.** Start from the repository root. First-time users should follow [the private environment setup](../docs/JUDGE_DEMO_GUIDE.md#32-create-private-local-settings) to generate a root `.env` from [the template](../.env.example). Keep the original file and database password on an existing installation. Avoid printing expanded Compose configuration.
 
@@ -488,7 +488,7 @@ Run Docker commands at the repository root and npm commands in `frontend`. For a
 
 ## Security, deployment and limitations
 
-**Keep this MVP on a trusted local workstation.** Do not host it publicly, expose it through a tunnel or reverse-proxy the Operator listener. Any browser that can reach an instance receives its configured role. A local relay that removes forwarding headers can look like a local client. A private GitHub repository does not protect a running process.
+**Keep this MVP on a trusted local workstation.** Do not host it publicly, expose it through a tunnel or reverse-proxy the Operator listener. Any browser that can reach an instance receives its configured role. A local relay that removes forwarding headers can look like a local client. GitHub visibility has no effect on access to a running process.
 
 - The BFF limits where credentials travel and what the browser can request. Its roles and quotas apply to this web process only. [FastAPI demo auth](../agentnetwork/auth.py) accepts an asserted demo username from direct loopback clients or a caller with the shared bridge token. Anyone holding that token can assert a different demo identity. Origin checks, SameSite and a custom header reduce unwanted cross-site requests. They do not authenticate a person or protect against compromised local software or same-origin script execution.
 - [Next configuration](next.config.ts) disables the powered-by header and sets `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` and `X-Content-Type-Options: nosniff`. Keep API credentials, provider keys, raw CSVs and private signing keys out of client bundles, recordings and analytics.

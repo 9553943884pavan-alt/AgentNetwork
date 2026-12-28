@@ -272,7 +272,14 @@ The restart case belongs to the PostgreSQL suite. Simulator runs exercise the co
 
 ### Windows quick start
 
-Use Docker Desktop with Linux containers, PowerShell 7.4+ and Node 24. Run from the repository root on a dedicated workstation. For an existing installation, check the [reuse instructions](docs/JUDGE_DEMO_GUIDE.md#32-create-private-local-settings) before starting services. **Keep the original `.env` and database password.** The following block creates random local credentials only when the file is absent.
+Use Git, Docker Desktop with Linux containers, PowerShell 7.4+ and Node 24 on a dedicated workstation. The source is public. For a new checkout, clone over HTTPS without signing in to GitHub.
+
+```powershell
+git clone https://github.com/9553943884pavan-alt/AgentNetwork.git
+Set-Location .\AgentNetwork
+```
+
+Run the remaining commands from the repository root. For an existing installation, check the [reuse instructions](docs/JUDGE_DEMO_GUIDE.md#32-create-private-local-settings) before starting services. **Keep the original `.env` and database password.** The following block creates random local credentials only when the file is absent.
 
 ```powershell
 if (-not (Test-Path -LiteralPath .env)) {

@@ -56,3 +56,4 @@ test-results/
 playwright-report/
 .playwright-cli/
 .taste-skill/
+/docs/demo-video/
