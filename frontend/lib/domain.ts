@@ -28,6 +28,8 @@ export type Agent = Summary & {
   recent_receipt_ids: string[];
 };
 export type Session = {
+  expiresAt: number;
+  remainingMs: number;
   role: "guest" | "developer" | "operator";
   mode: string;
   owner: string;
@@ -132,7 +134,7 @@ export const scenarios = [
     name: "Fake reviews",
     test: "test_fake_review_no_score_change",
     attempt: "Submit five reviews from distinct fictional accounts.",
-    outcome: "Reviews remained unverified. Official scores stayed unchanged.",
+    outcome: "Reviews remained unverified. Demo scores stayed unchanged.",
   },
   {
     key: "work",

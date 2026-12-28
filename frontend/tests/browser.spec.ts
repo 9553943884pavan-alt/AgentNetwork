@@ -3,6 +3,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { generateKeyPairSync, sign } from "node:crypto";
 import { resolve } from "node:path";
 const operator = "http://127.0.0.1:3211";
+const developer = "http://127.0.0.1:3212";
+const guest = "http://127.0.0.1:3210";
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 async function shot(page: Page, name: string) {
   await page.evaluate(() => document.fonts.ready);
@@ -29,12 +31,15 @@ async function launch(page: Page) {
 test("guest discovery, filters, comparison and profile", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("Beacon", { exact: true })).toHaveCount(2);
+  await expect(page.getByText("Synthetic demo scores", { exact: true })).toHaveCount(3);
   await shot(page, "marketplace");
   await accessible(page);
   await page.keyboard.press("Control+k");
   await page.keyboard.type("Analyst");
   await page.keyboard.press("Enter");
   await expect(page.locator("article")).toHaveCount(3);
+  await page.getByLabel("Status").selectOption({ label: "Demo scores" });
+  await expect(page.getByText("Certified skill", { exact: false })).toHaveCount(0);
   await page.getByLabel("Status").selectOption("ACTIVE");
   await expect(page.locator("article")).toHaveCount(2);
   await page.getByLabel("Compare Beacon").check();
@@ -42,11 +47,14 @@ test("guest discovery, filters, comparison and profile", async ({ page }) => {
   await page.getByRole("article").filter({ hasText: "Beacon" }).getByText("View profile").click();
   await expect(page.getByRole("heading", { name: "Skill reputation" })).toBeVisible();
   await expect(page.getByText(/FICTIONAL_SEED/)).toBeVisible();
+  await expect(page.getByText(/No independent certification/)).toBeVisible();
   await button(page, "Receipts").click();
   await expect(page.getByRole("heading", { name: /Trust receipts/ })).toBeVisible();
+  await expect(page.getByText(/Detailed receipt verification is not yet implemented/)).toBeVisible();
 });
 test("graph inspection, accessible list and mobile navigation", async ({ page }) => {
   await page.goto("/network");
+  await expect(page.getByText(/This is a recording/)).toBeVisible();
   await page.locator(".react-flow__node").first().click();
   await expect(page.getByText("View profile")).toBeVisible();
   await page.locator(".react-flow__edge-text").first().click({ force: true });
@@ -68,10 +76,12 @@ test("graph inspection, accessible list and mobile navigation", async ({ page })
   await page.reload();
   await expect(button(page, "Show graph")).toBeVisible();
   await fits(page);
+  await accessible(page);
   await button(page, "Open menu").click();
   await page.getByRole("link", { name: "Marketplace" }).click();
   await expect(page.locator("article")).toHaveCount(3);
   await shot(page, "mobile");
+  await accessible(page);
   for (const width of [320, 390, 640, 768, 1280, 1600]) {
     await page.setViewportSize({ width, height: 844 });
     await fits(page);
@@ -86,6 +96,7 @@ test("simulated task through real worker, incremental events, result and history
   await page.getByText("Run guided demo").click();
   await expect(page.getByText(/Upload CSV/)).toBeDisabled();
   await launch(page);
+  await expect(page.getByText(/API mode at session start · SIMULATOR/)).toBeVisible();
   await expect(page.getByText(/OWNER_CONFLICT/)).toBeVisible();
   await shot(page, "mission");
   await expect(page.getByText("View result")).toBeVisible();
@@ -101,14 +112,31 @@ test("simulated task through real worker, incremental events, result and history
   await expect(page.locator("tbody tr:visible")).toHaveCount(3);
   await shot(page, "results");
   await accessible(page);
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  const copies = page.getByRole("button", { name: /^Copy receipt ID / });
+  await expect(copies).toHaveCount(3);
+  const receipt = await copies.first().locator("..").locator("code").innerText();
+  await copies.first().press("Enter");
+  await expect(page.getByRole("status").filter({ hasText: "Receipt ID copied" })).toContainText(receipt);
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(receipt);
   await page.getByText(/Excluded rows/).click();
   await expect(page.locator("details tbody tr")).toHaveCount(20);
   await page.setViewportSize({ width: 390, height: 844 });
   await fits(page);
+  await accessible(page);
+  await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
+  await copies.last().click();
+  await expect(page.getByText(/Clipboard unavailable/)).toBeVisible();
   await page.getByText(/Task history/).click();
   await expect(page.getByText("Verified result")).toBeVisible();
+  await expect(page.getByText(/Temporary session · Expires/)).toBeVisible();
+  await expect(page.getByText(/A new session cannot recover your tasks/)).toBeVisible();
 });
 test("mobile Human Stop and isolation", async ({ page, browser }) => {
+  const polls: string[] = [];
+  page.on("request", (r) => {
+    if (r.method() === "GET" && r.url().includes("/api/tasks/")) polls.push(r.url());
+  });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/tasks/new");
   await launch(page);
@@ -120,11 +148,22 @@ test("mobile Human Stop and isolation", async ({ page, browser }) => {
   await button(page, "Stop task").click();
   await button(page, "Confirm stop").press("Enter");
   await expect(page.getByRole("status").filter({ hasText: "Cancelled" })).toBeVisible();
+  const count = polls.length;
+  await page.waitForTimeout(2300);
+  expect(polls).toHaveLength(count);
   await page.reload();
   await expect(page.getByRole("status").getByText("Cancelled", { exact: true })).toBeVisible();
   const stranger = await browser.newPage();
   await stranger.goto(url);
   await expect(stranger.locator("main").getByRole("alert")).toContainText("unavailable in this session");
+  const path = "/api" + new URL(url).pathname;
+  const headers = { origin: guest, "x-agent-ui": "1" };
+  for (const suffix of ["/events", "/result"]) {
+    expect((await stranger.request.get(guest + path + suffix, { headers })).status()).toBe(404);
+  }
+  expect((await stranger.request.post(guest + path + "/stop", { headers, data: {} })).status()).toBe(
+    404,
+  );
   await stranger.close();
 });
 test("guest denies operator actions, arbitrary forwarding and cross-origin mutations", async ({
@@ -149,8 +188,8 @@ test("guest denies operator actions, arbitrary forwarding and cross-origin mutat
     ).status(),
   ).toBe(403);
 });
-test("operator validates CSV errors and completes uploaded analysis", async ({ page }) => {
-  await page.goto(operator + "/tasks/new");
+test("developer validates CSV errors and completes uploaded analysis", async ({ page }) => {
+  await page.goto(developer + "/tasks/new");
   await button(page, "Upload CSV").click();
   const file = page.getByLabel(/CSV file/);
   await file.setInputFiles({ name: "bad.csv", mimeType: "text/csv", buffer: Buffer.from("invalid") });
@@ -163,7 +202,7 @@ test("operator validates CSV errors and completes uploaded analysis", async ({ p
 });
 test("developer registers and signs exact bytes offline", async ({ page }) => {
   const { privateKey, publicKey } = generateKeyPairSync("ed25519");
-  await page.goto(operator + "/developer");
+  await page.goto(developer + "/developer");
   await page.getByText("Register agent").click();
   await page.getByLabel("Agent name").fill("Browser Analyst");
   await page
@@ -182,6 +221,18 @@ test("developer registers and signs exact bytes offline", async ({ page }) => {
 });
 test("operator runs only the three allowlisted isolated tests", async ({ page }) => {
   await page.goto(operator + "/defense");
+  await expect(page.getByText("Local test operator · SIMULATOR")).toBeVisible();
+  const headers = { origin: operator, "x-agent-ui": "1" };
+  expect((await page.request.post(operator + "/api/lab/unknown", { headers, data: {} })).status()).toBe(
+    409,
+  );
+  for (const name of ["forwarded", "x-forwarded-for", "x-forwarded-host", "x-real-ip", "via", "host"]) {
+    const res = await page.request.post(operator + "/api/lab/identity", {
+      headers: { ...headers, [name]: "proxy.invalid" },
+      data: {},
+    });
+    expect(res.status(), name).toBe(403);
+  }
   const runs = button(page, "Run isolated simulation");
   await expect(runs).toHaveCount(3);
   for (const run of await runs.all()) {
@@ -191,6 +242,94 @@ test("operator runs only the three allowlisted isolated tests", async ({ page })
     });
   }
   await shot(page, "defense");
+});
+test("normal Next servers cannot grant operator access through settings or client claims", async ({
+  page,
+}) => {
+  for (const [origin, expected] of [
+    [guest, "guest"],
+    [developer, "developer"],
+    ["http://127.0.0.1:3213", "guest"],
+  ]) {
+    const headers = { origin, "x-agent-ui": "1", "x-role": "operator", "x-demo-user": "operator" };
+    const data = { role: "operator" };
+    const session = await page.request.post(origin + "/api/session", { headers, data });
+    expect(await session.json()).toMatchObject({ role: expected, mode: "SIMULATOR" });
+    expect(session.headers()["set-cookie"]).toMatch(/HttpOnly.*SameSite=strict/i);
+    expect(session.headers()["cache-control"]).toBe("no-store");
+    await page.goto(origin + "/defense?role=operator");
+    await expect(button(page, "Run isolated simulation").first()).toBeDisabled();
+    expect(
+      (await page.request.post(origin + "/api/lab/identity?role=operator", { headers, data })).status(),
+    ).toBe(403);
+    expect(
+      (
+        await page.request.get(origin + "/api/history", { headers: { ...headers, origin: operator } })
+      ).status(),
+    ).toBe(403);
+  }
+});
+test("expired tab requires reload and lost sessions start under a new owner", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/settings");
+  const owner = page.getByText(/Session owner/);
+  const first = await owner.innerText();
+  await expect(page.getByText(/eight-hour session expires/)).toBeVisible();
+  await page.reload();
+  await expect(owner).toHaveText(first);
+  await page.clock.fastForward(8 * 3600000 + 1000);
+  await expect(page.locator("main").getByRole("alert")).toContainText("Session expired");
+  await page.context().clearCookies();
+  expect((await page.request.get("/api/history", { headers: { "x-agent-ui": "1" } })).status()).toBe(
+    401,
+  );
+  await button(page, "Reload").click();
+  await expect(owner).toBeVisible();
+  expect(await owner.innerText()).not.toBe(first);
+});
+test("other developers cannot see pending identities in discovery or selection events", async ({
+  page,
+  browser,
+}) => {
+  const headers = { origin: developer, "x-agent-ui": "1" };
+  const other = await browser.newContext();
+  try {
+    const { publicKey } = generateKeyPairSync("ed25519");
+    const session = await other.request.post(developer + "/api/session", { headers, data: {} });
+    const { owner } = await session.json();
+    const name = "Private Analyst";
+    const registration = await other.request.post(developer + "/api/agents", {
+      headers,
+      data: {
+        name,
+        skill_key: "statistics_analysis",
+        public_key_b64: publicKey
+          .export({ type: "spki", format: "der" })
+          .subarray(-32)
+          .toString("base64"),
+      },
+    });
+    expect(registration.status()).toBe(201);
+    const { agent_id } = await registration.json();
+    await page.goto(developer + "/tasks/new");
+    await launch(page);
+    const api = developer + "/api";
+    expect(
+      (
+        await page.request.post(api + "/agents/" + agent_id + "/challenges", { headers, data: {} })
+      ).status(),
+    ).toBe(404);
+    await expect(page.getByText("Uncertified candidate", { exact: true }).first()).toBeVisible();
+    for (const path of ["/agents", new URL(page.url()).pathname + "/events"]) {
+      const res = await page.request.get(api + path, { headers });
+      expect(res.ok()).toBeTruthy();
+      const body = await res.text();
+      for (const value of [owner, agent_id, name]) expect(body).not.toContain(value);
+    }
+    await expect(page.getByText("View result")).toBeVisible();
+  } finally {
+    await other.close();
+  }
 });
 test("loading, reconnect and empty search", async ({ page }) => {
   let release!: () => void;
@@ -239,10 +378,10 @@ test("offline preview and About remain readable without backend login", async ({
   await page.locator("main").getByText("About & Evidence").click();
   await expect(page.getByRole("heading", { name: "Recorded validation" })).toBeVisible();
 });
-test("developer API refuses self-assigned trust and non-allowlisted scenarios", async ({ page }) => {
-  await page.goto(operator + "/developer");
+test("developer API refuses self-assigned trust", async ({ page }) => {
+  await page.goto(developer + "/developer");
   await expect(page.getByText("Register agent")).toBeVisible();
-  const headers = { "x-agent-ui": "1", origin: operator };
+  const headers = { "x-agent-ui": "1", origin: developer };
   const ctx = page.context().request;
   const { publicKey } = generateKeyPairSync("ed25519");
   const data = {
@@ -251,6 +390,5 @@ test("developer API refuses self-assigned trust and non-allowlisted scenarios", 
     public_key_b64: publicKey.export({ type: "spki", format: "der" }).subarray(-32).toString("base64"),
     C: 100,
   };
-  expect((await ctx.post(operator + "/api/agents", { headers, data })).status()).toBe(422);
-  expect((await ctx.post(operator + "/api/lab/unknown", { headers, data: {} })).status()).toBe(409);
+  expect((await ctx.post(developer + "/api/agents", { headers, data })).status()).toBe(422);
 });

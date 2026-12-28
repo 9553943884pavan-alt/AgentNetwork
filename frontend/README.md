@@ -20,7 +20,9 @@ Open [127.0.0.1:3000](http://127.0.0.1:3000). The launcher reads the demo auth s
 | `.\Start-Frontend.ps1 -Role developer` | Adds upload and managed agent registration. Use synthetic data and disposable keys only. Up to ten uploads and twenty launch keys. |
 | `.\Start-Frontend.ps1 -Role operator` | Adds three fixed simulator tests. Set `LAB_PYTHON` to the absolute executable in the backend test venv. Use only on an isolated, trusted workstation. |
 
-The role comes from server configuration. No browser field selects an owner or upgrades permissions. Use separate browser sessions for separate owners. The local HTTP cookie is HttpOnly and SameSite Strict. A server restart or eight-hour expiry loses the in-memory session, history and access to its developer identity. Backend records persist. Do not register real agents here. Production login, persistent session storage, HTTPS with Secure cookies and per-user operator authorization are outstanding.
+The role comes from the server. No browser field selects an owner or upgrades permissions. Normal Next.js startup treats `AN_ROLE=operator` as guest even with Python configured. Only the [local operator launcher](local-operator.mjs) enables the runner. It binds to 127.0.0.1, checks the peer and exact Host, and rejects forwarding headers before handing requests to Next.js. Use the numeric address above. **Never tunnel or proxy this listener.** A local relay that removes forwarding headers could look like a local client. All processes and users on the workstation must be trusted.
+
+Use separate browser profiles for separate owners. The local HTTP cookie is HttpOnly and SameSite Strict. Its name includes the port to avoid overwriting another local workspace's cookie. Cookies still travel across ports on the same host. A reload preserves access within the eight-hour session. Expiry, cookie loss or a frontend restart ends access to the in-memory history and developer identity. A new session cannot recover those tasks or stop them. Backend records persist and work can continue. Do not register real agents here. Production login, persistent storage, HTTPS with Secure cookies and per-user operator authorization are outstanding.
 
 ## Requests and evidence
 
@@ -32,7 +34,7 @@ The role comes from server configuration. No browser field selects an owner or u
 | GET agents | First 100 directory entries, up to 30 fixtures or owned agents expanded with profile and trust reads. Local search and comparison. Review browsing and proof state for fixtures are unavailable. |
 | GET demo, POST upload | Demo metadata or bounded CSV converted to multipart. Five MiB and 20,000 rows under default backend settings. |
 | POST tasks, GET history | Send placement_analysis with the same idempotency key on retry. Store task references locally. No backend task list exists. |
-| GET tasks/{id}, events, result | Foreground Mission Control polls every two seconds with a sequence cursor and 200-event pages. Stop after terminal status. History refreshes active summaries every 15 seconds. Both verdicts must pass to show a verified result. Receipt IDs are authentic, with no invented details or signatures. |
+| GET tasks/{id}, events, result | Foreground Mission Control polls every two seconds with a sequence cursor and 200-event pages. Polling ends on terminal status or loss of access. History refreshes active summaries every 15 seconds. Pending candidate identities are redacted in events for every role. Both verdicts must pass to show a verified result. The UI can copy backend receipt IDs. Detailed receipt verification is unavailable. |
 | POST tasks/{id}/stop | Call the owner Stop route and reconcile with the actual state. An in-flight provider request may still finish externally. |
 | POST agents, challenges, proofs | Submit a public key, sign the canonical text offline and return a signature. A valid proof leaves certification pending. No remote connectors. |
 | POST lab/{scenario} | Operator only. One fixed pytest selector at a time, separate temporary SQLite fixtures and files, no inherited demo or provider secrets, no user-specified commands. A successful run returns a run ID, test name and timestamp. Results are transient. |
@@ -55,6 +57,6 @@ npm run build
 npm run e2e
 ```
 
-Playwright starts separate guest and operator instances on 3210 and 3211 plus a temporary FastAPI service on 8124. It drives a real TaskWorker with SIMULATOR and disposable SQLite, without contacting Compose or Groq. Keep those ports free. Screenshots are written to the ignored playwright-report directory. Automated axe checks and viewport tests are partial accessibility coverage.
+Playwright starts guest, local operator and developer instances on 3210–3212, plus a normal Next.js instance with operator settings on 3213 to confirm it falls back to guest. A temporary FastAPI service on 8124 drives a real TaskWorker with SIMULATOR and disposable SQLite, without contacting Compose or Groq. Keep those ports free. Screenshots are written to the ignored playwright-report directory. Automated axe checks and viewport tests are partial accessibility coverage.
 
 For rollback, stop the foreground Next.js process with Ctrl+C. No backend migration, service restart or volume change is required.

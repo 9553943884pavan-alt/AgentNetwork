@@ -1,10 +1,17 @@
 import { defineConfig } from "@playwright/test";
 const python = process.env.LAB_PYTHON;
 if (!python) throw Error("Set LAB_PYTHON to the absolute test venv python executable");
-const servers = ["guest", "operator"].map((role, i) => ({
-  command: "npm run start -- -p " + (3210 + i),
+// The last normal Next server must stay unprivileged even if misconfigured.
+const servers = ["guest", "operator", "developer", "operator"].map((role, i) => ({
+  command: i === 1 ? "node local-operator.mjs 3211" : "npm run start -- -p " + (3210 + i),
   url: "http://127.0.0.1:" + (3210 + i),
-  env: { AN_API_PORT: "8124", AN_ROLE: role, DEMO_AUTH_TOKEN: "", LAB_PYTHON: python },
+  env: {
+    AN_API_PORT: "8124",
+    AN_ROLE: role,
+    NEXT_PUBLIC_AN_ROLE: "operator",
+    DEMO_AUTH_TOKEN: "",
+    LAB_PYTHON: python,
+  },
   reuseExistingServer: false,
 }));
 export default defineConfig({

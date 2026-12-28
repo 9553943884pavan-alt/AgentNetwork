@@ -54,7 +54,7 @@ function Stop({ task }: { task: Task }) {
         {stop.data && (
           <span role="alert">
             {stop.data.status === "ALREADY_TERMINAL"
-              ? "Already terminal · " + task.status
+              ? "Task already ended before Stop was received."
               : task.status === "CANCELLED"
                 ? "Cancelled"
                 : "Cancellation requested"}
@@ -70,10 +70,12 @@ function Stop({ task }: { task: Task }) {
           </p>
           <p>This cannot be undone.</p>
           <div className="row wrap">
-            <button onClick={() => dialog.current?.close()}>Keep running</button>
+            <button onClick={() => dialog.current?.close()}>
+              {task.stop_allowed && !stopping ? "Keep running" : "Close"}
+            </button>
             <button
               className="danger"
-              disabled={stop.isPending}
+              disabled={stop.isPending || !task.stop_allowed || stopping}
               onClick={() => {
                 dialog.current?.close();
                 stop.mutate();
@@ -82,6 +84,7 @@ function Stop({ task }: { task: Task }) {
               Confirm stop
             </button>
           </div>
+          {!task.stop_allowed && <p role="status">Task already ended.</p>}
         </div>
       </dialog>
     </>
@@ -146,7 +149,7 @@ export function Mission({ id, result = false }: { id: string; result?: boolean }
           <Status value={task.status} /> {task.error_code}
         </div>
         <span>
-          {session.mode} · Attempt {task.attempt}
+          API mode at session start · {session.mode} · Attempt {task.attempt}
         </span>
         <span>Updated {eventTime(task.updated_at)}</span>
         {result ? (
@@ -237,7 +240,7 @@ export function Mission({ id, result = false }: { id: string; result?: boolean }
               </div>
               <details>
                 <summary>Excluded rows ({data.report.invalid_count})</summary>
-                <div className="scroll">
+                <div className="scroll" tabIndex={0}>
                   <table>
                     <thead>
                       <tr>
@@ -295,8 +298,8 @@ function HistoryRow({ entry: e }: { entry: Entry }) {
         </p>
         {names.join(" → ")}
       </div>
-      {data ? <Status value={data.status} /> : <Notice error={error} retry={refetch} />}
-      {data?.status === "COMPLETED" && (
+      {error || !data ? <Notice error={error} retry={refetch} /> : <Status value={data.status} />}
+      {!error && data?.status === "COMPLETED" && (
         <Link href={"/tasks/" + e.id + "/result"}>
           {result.data && verified(result.data) ? "Verified result" : "View result"}
         </Link>
@@ -306,16 +309,25 @@ function HistoryRow({ entry: e }: { entry: Entry }) {
 }
 export function History() {
   const { data, error, refetch } = useHistory();
+  const { expiresAt } = useSession();
   const [filter, set] = useState("");
-  if (!data) return <Notice error={error} retry={refetch} />;
+  if (error || !data) return <Notice error={error} retry={refetch} />;
   return (
     <>
-      <Heading title="Task history" sub="Tasks started in this browser session.">
+      <Heading
+        title="Task history"
+        sub={"Temporary session · Expires " + new Date(expiresAt).toLocaleString() + " local time"}
+      >
         <Link href="/tasks/new">
           Create a task <ArrowRight size={16} />
         </Link>
       </Heading>
       <div className="stack">
+        <p>
+          Reloading keeps this history until expiry. Restarting the frontend or clearing cookies ends
+          access early. A new session cannot recover your tasks. Backend records persist and active tasks
+          may keep running.
+        </p>
         {!data.length ? (
           <Link className="panel" href="/tasks/new">
             Create your first task

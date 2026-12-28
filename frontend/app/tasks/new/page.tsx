@@ -15,14 +15,21 @@ export default function NewTask() {
     [file, setFile] = useState<File>(),
     [upload, select] = useState(false);
   const [key, setKey] = useState("");
-  const demo = useQuery({ queryKey: ["demo"], queryFn: () => request<Dataset>("demo") });
+  const demo = useQuery({
+    queryKey: ["demo"],
+    queryFn: () => request<Dataset>("demo"),
+  });
   const validate = useMutation({
     mutationFn: (csv: File) => request<Dataset>("upload", csv),
     onSuccess: () => setStep(1),
   });
   const dataset = upload ? validate.data : demo.data;
   const launch = useMutation({
-    mutationFn: () => request<{ task_id: string }>("tasks", { key, dataset_id: dataset?.dataset_id }),
+    mutationFn: () =>
+      request<{ task_id: string }>("tasks", {
+        key,
+        dataset_id: dataset?.dataset_id,
+      }),
     onSuccess: async (r) => {
       await cache.invalidateQueries({ queryKey: ["history"] });
       router.push("/tasks/" + r.task_id);
@@ -111,8 +118,8 @@ export default function NewTask() {
                 <code>SHA-256 · {dataset.sha256}</code>
                 {step === 2 && (
                   <p>
-                    Workflow · placement_analysis. The backend selects agents based on skill, trust and
-                    owner independence. You can inspect the selection in Mission Control.
+                    Workflow · placement_analysis. The backend selects agents based on skill, demo scores
+                    and owner independence. You can inspect the selection in Mission Control.
                   </p>
                 )}
                 {step === 3 && (
@@ -173,6 +180,10 @@ export default function NewTask() {
             3. A Verifier with a different owner checks the result. An independent oracle must agree.
           </p>
           <strong>{session.mode} · Local demo</strong>
+          <p>
+            Session access ends {new Date(session.expiresAt).toLocaleString()} or on frontend restart.
+            Tasks may keep running after you lose access to results and Human Stop.
+          </p>
         </section>
       </div>
     </>

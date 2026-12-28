@@ -19,7 +19,11 @@ try {
     }
     if ($env:DEMO_AUTH_TOKEN.Length -lt 24) { throw 'Demo authentication is not configured.' }
     $env:AN_ROLE = $Role
-    npm run start
+    if ($Role -eq 'operator') {
+        node local-operator.mjs
+    } else {
+        npm run start
+    }
     if ($LASTEXITCODE -ne 0) { throw 'Next.js failed to start. Run npm ci and npm run build in frontend first.' }
 } finally {
     $env:DEMO_AUTH_TOKEN = $originalToken

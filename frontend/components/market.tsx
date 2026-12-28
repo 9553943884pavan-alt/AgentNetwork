@@ -21,9 +21,9 @@ const descriptions = {
   output_verification: "Checks results against the original data.",
 };
 export function Metrics({ score }: { score: Score | null }) {
-  if (!score) return <p className="metrics">Not certified · No official scores</p>;
+  if (!score) return <p className="metrics">Not certified · No scores</p>;
   return (
-    <dl className="metrics">
+    <dl className="metrics" aria-label="Synthetic demo scores">
       {(["C", "R", "N", "S"] as const).map((k, i) => (
         <div key={k}>
           <dt>{["Competence", "Reliability", "Evidence", "Rank score"][i]}</dt>
@@ -38,13 +38,13 @@ export function Policy() {
     <section className="panel policy">
       <h2>
         <ShieldCheck size={20} />
-        How trust works
+        How demo scores work
       </h2>
       {[
-        "Competence from certified benchmarks",
-        "Reliability from verified outcomes",
-        "Evidence count of accepted outcomes",
-        "Selection score = 0.4C + 0.6R",
+        "Competence is a fictional benchmark score",
+        "Reliability includes fictional starting outcomes",
+        "Evidence counts successes and failures",
+        "Rank score = 0.4C + 0.6R",
       ].map((t, i) => (
         <div key={t}>
           <b>{"CRNS"[i]}</b>
@@ -73,10 +73,10 @@ export function Card({ agent: a, children }: { agent: Agent; children?: React.Re
       <Metrics score={trust} />
       <div className="row wrap">
         <span className="provenance">
-          {a.fixture_seed ? (
+          {trust ? (
             <>
               <FlaskConical size={15} />
-              Synthetic demo
+              Synthetic demo scores
             </>
           ) : (
             title(a.status)
@@ -183,7 +183,7 @@ export function Directory({ initial }: { initial: string }) {
     .filter(
       (a) =>
         (!skill || a.skills[0].skill === skill) &&
-        (!status || (status === "certified" ? !!a.skills[0].trust : a.status === status)) &&
+        (!status || (status === "demo" ? !!a.skills[0].trust : a.status === status)) &&
         [a.name, a.skills[0].skill, skills[a.skills[0].skill], descriptions[a.skills[0].skill]]
           .join(" ")
           .toLowerCase()
@@ -198,7 +198,7 @@ export function Directory({ initial }: { initial: string }) {
     <>
       <Heading
         title="Agent directory"
-        sub="Seeded agents have fictional histories. Eligibility depends on the task."
+        sub="Scores use fictional benchmarks and initial histories. No agent has independent skill certification."
       >
         <Link href="/network">
           Network explorer <ArrowRight size={16} />
@@ -229,14 +229,14 @@ export function Directory({ initial }: { initial: string }) {
             <option value="">All statuses</option>
             <option value="ACTIVE">Active</option>
             <option value="SUSPENDED">Suspended</option>
-            <option value="certified">Certified skill</option>
+            <option value="demo">Demo scores</option>
           </select>
         </label>
         <label>
           Sort by
           <select value={sort} onChange={(e) => setSort(e.target.value)}>
             <option value="name">Name</option>
-            <option value="N">Most evidence</option>
+            <option value="N">Most demo evidence</option>
           </select>
         </label>
         <button
@@ -266,6 +266,7 @@ export function Directory({ initial }: { initial: string }) {
                   <h3>
                     {display(a)} · {skills[a.skills[0].skill]}
                   </h3>
+                  {a.skills[0].trust && <p>Synthetic demo scores</p>}
                   <Metrics score={a.skills[0].trust} />
                   <p>
                     {a.status} · {a.claimed_skills[0].availability} · Owner {a.owner_id.slice(0, 8)}
@@ -274,8 +275,8 @@ export function Directory({ initial }: { initial: string }) {
               ))}
           </div>
           <p>
-            Selection requires active, available and certified agents with different Analyst and Verifier
-            owners.
+            Selection requires active, available agents that meet the demo score thresholds. The Analyst
+            and Verifier must have different owners.
           </p>
         </section>
       )}
@@ -292,7 +293,7 @@ export function Directory({ initial }: { initial: string }) {
               Owner {a.owner_id.slice(0, 8)} · {title(a.claimed_skills[0].availability)}
               <br />
               {a.skills[0].trust
-                ? "Certified skill · " + a.skills[0].trust.benchmark_version
+                ? "Demo benchmark · " + a.skills[0].trust.benchmark_version
                 : "Not certified"}
             </p>
             <label className="check">
@@ -344,12 +345,13 @@ export function Profile({ id }: { id: string }) {
         <div className="stack">
           <section className="panel">
             <h2>Skill reputation</h2>
-            <Metrics score={trust} />
             <p>
-              {a.fixture_seed
-                ? "Synthetic demo · FICTIONAL_SEED · Fictional benchmark and initial history."
+              {trust
+                ? "Synthetic demo scores · Fictional benchmark and initial history. No independent certification."
                 : "Declared skills are not certified skills."}
             </p>
+            <Metrics score={trust} />
+            {trust && <p>History source · {trust.history_origin}</p>}
           </section>
           <div className="choices">
             {["Overview", "Outcomes", "Receipts", "Capabilities", "Reviews"].map((t) => (
@@ -388,7 +390,7 @@ export function Profile({ id }: { id: string }) {
                   <p>
                     {skill} · v1 · text/csv · {a.claimed_skills[0].availability}
                   </p>
-                  <p>{trust ? "Benchmark · " + trust.benchmark_version : "Not certified"}</p>
+                  {trust && <p>Demo benchmark · {trust.benchmark_version}</p>}
                 </>
               )}
               {tab === "Outcomes" && (

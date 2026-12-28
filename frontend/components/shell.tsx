@@ -19,7 +19,7 @@ import {
   Monitor,
   FlaskConical,
 } from "lucide-react";
-import { Notice, SessionContext, request, repo } from "@/lib/client";
+import { ApiError, Notice, SessionContext, request, repo } from "@/lib/client";
 import { type Session, title } from "@/lib/domain";
 
 const nav = [
@@ -96,12 +96,18 @@ function Workspace({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const modal = useRef<HTMLDialogElement>(null);
   const search = useRef<HTMLInputElement>(null);
+  const [expired, setExpired] = useState(false);
   const { data, error, refetch } = useQuery({
     queryKey: ["session"],
     queryFn: () => request<Session>("session", {}),
     staleTime: Infinity,
     retry: false,
   });
+  useEffect(() => {
+    if (!data) return;
+    const timer = window.setTimeout(() => setExpired(true), data.remainingMs);
+    return () => window.clearTimeout(timer);
+  }, [data]);
   useEffect(() => {
     function focus(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && e.key === "k") {
@@ -158,7 +164,9 @@ function Workspace({ children }: { children: React.ReactNode }) {
           </Link>
         </header>
         <main id="content">
-          {data ? (
+          {expired ? (
+            <Notice error={new ApiError(401)} />
+          ) : data ? (
             <SessionContext.Provider value={data}>{children}</SessionContext.Provider>
           ) : (
             <>

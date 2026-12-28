@@ -25,10 +25,13 @@ type Local = {
   keys: Set<string>;
   uploads: Map<string, Dataset>;
 };
-const globalStore = globalThis as typeof globalThis & { anSessions?: Map<string, Local> };
+const globalStore = globalThis as typeof globalThis & {
+  anSessions?: Map<string, Local>;
+  anLocalOperator?: boolean;
+};
 const sessions = (globalStore.anSessions ??= new Map<string, Local>());
 const role =
-  process.env.AN_ROLE === "operator" && process.env.LAB_PYTHON
+  globalStore.anLocalOperator === true && process.env.AN_ROLE === "operator" && process.env.LAB_PYTHON
     ? "operator"
     : process.env.AN_ROLE === "developer"
       ? "developer"
@@ -50,7 +53,6 @@ const proof = z.strictObject({
 });
 const port = process.env.AN_API_PORT || "8000";
 const local = /^(localhost|127\.0\.0\.1):\d+$/;
-const cookie = "an-session";
 class Failure extends Error {
   constructor(readonly status: number) {
     super();
@@ -69,8 +71,8 @@ async function handle(req: NextRequest, { params }: { params: Promise<{ path: st
       !local.test(host) ||
       !/^\d{1,5}$/.test(port) ||
       req.headers.get("x-agent-ui") !== "1" ||
-      (post && req.headers.get("origin") !== "http://" + host) ||
-      req.headers.get("sec-fetch-site") === "cross-site"
+      ((post || req.headers.has("origin")) && req.headers.get("origin") !== "http://" + host) ||
+      (req.headers.has("sec-fetch-site") && req.headers.get("sec-fetch-site") !== "same-origin")
     )
       deny(403);
     const parts = (await params).path;
@@ -81,6 +83,8 @@ async function handle(req: NextRequest, { params }: { params: Promise<{ path: st
       deny(413);
     const now = Date.now();
     for (const [key, value] of sessions) if (value.expires <= now) sessions.delete(key);
+    // Cookies are shared across ports. Keep simultaneous local workspaces distinct.
+    const cookie = "an-session-" + host.split(":")[1];
     let sid = req.cookies.get(cookie)?.value || "";
     const init = post && route === "session" && !id;
     const fresh = init && !sessions.has(sid);
@@ -137,8 +141,12 @@ async function handle(req: NextRequest, { params }: { params: Promise<{ path: st
         if (fresh) sessions.delete(sid);
         throw error;
       });
+      const remainingMs = s.expires - Date.now();
+      if (remainingMs <= 0) deny(401);
       const res = json({
         role,
+        expiresAt: s.expires,
+        remainingMs,
         mode: health.llm_mode,
         owner: me.developer_id,
         ready: ready.status === "ready",
@@ -147,7 +155,7 @@ async function handle(req: NextRequest, { params }: { params: Promise<{ path: st
         httpOnly: true,
         sameSite: "strict",
         path: "/",
-        maxAge: Math.ceil((s.expires - now) / 1000),
+        maxAge: Math.ceil(remainingMs / 1000),
       });
       return res;
     }
@@ -229,17 +237,16 @@ async function handle(req: NextRequest, { params }: { params: Promise<{ path: st
           .parse(req.nextUrl.searchParams.get("after") || 0);
         const page = await api<Delta>(task + "/events?after=" + after + "&limit=200");
         // Selection can include other developers' pending registrations.
-        if (guest)
-          for (const { details: d } of page.events) {
-            const candidates = [...(d.analyst_candidates ?? []), ...(d.verifier_candidates ?? [])];
-            candidates.forEach((c, i) => {
-              if (!c.score) {
-                c.name = "Uncertified candidate";
-                c.owner_id = "Private";
-                c.agent_id = "private-" + i;
-              }
-            });
-          }
+        for (const { details: d } of page.events) {
+          const candidates = [...(d.analyst_candidates ?? []), ...(d.verifier_candidates ?? [])];
+          candidates.forEach((c, i) => {
+            if (!c.score) {
+              c.name = "Uncertified candidate";
+              c.owner_id = "Private";
+              c.agent_id = "private-" + i;
+            }
+          });
+        }
         return json(page);
       }
     }
@@ -280,7 +287,7 @@ async function handle(req: NextRequest, { params }: { params: Promise<{ path: st
           ),
         );
     }
-    if (route === "lab" && id && !action && role === "operator") {
+    if (route === "lab" && id && !action && s.role === "operator" && globalStore.anLocalOperator) {
       const run = await runScenario(id);
       if (!run) deny(409);
       return json(run);

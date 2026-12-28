@@ -14,7 +14,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { List, Workflow } from "lucide-react";
 import { display, skills, type Trace, type Skill, type Task } from "@/lib/domain";
-import { Heading, useAgents, useHistory, Notice, repo } from "@/lib/client";
+import { Heading, useAgents, useHistory, useSession, Notice, repo } from "@/lib/client";
 import { useTimeline } from "@/lib/task";
 import { Mark } from "./marks";
 import recordedSelection from "@/lib/recorded-selection.json";
@@ -23,7 +23,13 @@ const roles = Object.keys(skills) as Skill[];
 const sample = "eb519ac6-8c64-481c-a00d-87cb1510fed0";
 const relations = [
   { label: "Delegates", tool: "delegate_task", from: 0, to: 1, sequence: 8 },
-  { label: "Requests check", tool: "request_verification", from: 0, to: 2, sequence: 15 },
+  {
+    label: "Requests check",
+    tool: "request_verification",
+    from: 0,
+    to: 2,
+    sequence: 15,
+  },
   { label: "Verifies", tool: "submit_verdict", from: 2, to: 1, sequence: 22 },
 ];
 function RoleNode({ data, id }: NodeProps) {
@@ -109,7 +115,10 @@ export function Network({ task, events = [] }: { task?: Task; events?: Trace[] }
         ariaLabel: r.label + " event " + seq,
         targetHandle: r.from === 2 ? "review" : undefined,
         type: r.from === 2 ? "straight" : "default",
-        style: { stroke: selected === r.tool ? "#275dff" : "#087f95", strokeWidth: 2 },
+        style: {
+          stroke: selected === r.tool ? "#275dff" : "#087f95",
+          strokeWidth: 2,
+        },
         markerEnd: { type: MarkerType.ArrowClosed, color: "#087f95" },
         data: { seq },
       },
@@ -168,7 +177,7 @@ export function Network({ task, events = [] }: { task?: Task; events?: Trace[] }
             <p>{String(node.data.status)}</p>
             {node.data.agent ? (
               <Link href={"/agents/" + (node.data.agent as { agent_id: string }).agent_id}>
-                View profile
+                {task ? "View profile" : "View profile · current data"}
               </Link>
             ) : null}
           </>
@@ -197,7 +206,10 @@ export function Selection({ events }: { events: Trace[] }) {
   return (
     <div className="panel stack">
       <h2>Selection evidence</h2>
-      <p>Synthetic demo · Initial trust history is fictional.</p>
+      <p>
+        Synthetic demo scores · Competence and initial outcomes are fictional. Scores do not certify
+        skills.
+      </p>
       {!rows.length ? (
         <p>Awaiting a selection event.</p>
       ) : (
@@ -243,7 +255,7 @@ export function Selection({ events }: { events: Trace[] }) {
                     <p>
                       Owner {c.owner_id.slice(0, 8)} ·{" "}
                       {c.score
-                        ? "C " +
+                        ? "Demo · C " +
                           c.score.C +
                           " / R " +
                           c.score.R.toFixed(1) +
@@ -264,6 +276,7 @@ export function Selection({ events }: { events: Trace[] }) {
 }
 export default function Explorer() {
   const [id, set] = useState("");
+  const { mode } = useSession();
   const history = useHistory();
   const { data, error, refetch } = useTimeline(id);
   return (
@@ -272,7 +285,7 @@ export default function Explorer() {
         title="Network explorer"
         sub={
           id
-            ? "Session task · " + (data?.task.status ?? "Loading")
+            ? "Session task · " + (data?.task.status ?? "Loading") + " · API mode at start · " + mode
             : "Example network from a verified demo task. This is a recording."
         }
       >

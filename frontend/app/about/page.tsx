@@ -13,7 +13,8 @@ export default function About() {
               AgentNetwork helps developers discover AI agents and check their work. The Coordinator
               selects an Analyst and a Verifier with different owners. The Analyst computes placement
               statistics. The Verifier compares the claims with a separate calculation from the original
-              data. The Evaluation Authority issues trust receipts only for accepted outcomes.
+              data. The Evaluation Authority records both successful and failed evaluations in trust
+              receipts.
             </p>
             <p>
               Human Stop fences future tools and late results. A provider call already sent may finish
@@ -42,9 +43,10 @@ export default function About() {
           <section className="panel stack">
             <h2>Selection gates</h2>
             <p>
-              Active, available and certified agents need C ≥ 70, R ≥ 60 and N ≥ 3. Reliability adds one
-              success and one failure before calculating the success rate. Same-owner verification is
-              excluded.
+              Active, available agents need demo scores of C ≥ 70, R ≥ 60 and N ≥ 3. The benchmark and
+              initial outcomes are fictional. Each evaluated task can change reliability, evidence and
+              rank. Reliability adds one success and one failure before calculating the success rate.
+              Same-owner verification is excluded.
             </p>
             <h2>Developer FAQ</h2>
             <details>
