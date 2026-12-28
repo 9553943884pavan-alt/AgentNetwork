@@ -33,7 +33,7 @@ The [launcher](../frontend/Start-Frontend.ps1) sets the role for **every browser
 
 | Role | Access |
 | --- | --- |
-| Guest | Browse, run approved samples and stop your own tasks. One active sample and five distinct launches per session. |
+| Guest | Browse, run approved samples and stop your own tasks. Launch one sample at a time. The session allows five distinct launch keys, including keys reserved before a failed response. |
 | Developer | Also upload synthetic CSVs and register managed demo agents. |
 | Operator | Also run three fixed local Python tests. Only the [special local listener](../frontend/local-operator.mjs) enables them. |
 
@@ -71,11 +71,11 @@ Set-Location .\AgentNetwork
 Get-Location
 ```
 
-If sign-in is missing, run `gh auth login`, follow the browser prompts and repeat the status check before cloning. Keep sign-in output private. With Git already authenticated for HTTPS, `git clone https://github.com/9553943884pavan-alt/AgentNetwork.git` is an alternative to the `gh repo clone` line. Use just one clone command.
+If sign-in is missing, run `gh auth login`, follow the browser prompts and repeat the status check before cloning. Keep sign-in output private. With Git already authenticated for HTTPS, `git clone https://github.com/9553943884pavan-alt/AgentNetwork.git` is an alternative to the `gh repo clone` line. Use just one clone command. If you already have the checkout, start in its root.
 
 ### 3.2 Create private local settings
 
-**Fresh install only.** In **A**, paste this whole block. It reads the [template](../.env.example), generates separate random values for the database password and the credential shared by the frontend server and API, then writes a new `.env` without printing either value.
+**Fresh install only.** Before generating credentials, run `docker compose ls -a` and `docker volume ls` locally. If this project name or its volumes already exist, follow the reuse notes below. A new checkout alone does not isolate Docker data. In **A**, paste this whole block. It reads the [template](../.env.example), generates separate random values for the database password and the credential shared by the frontend server and API, then writes a new `.env` without printing either value.
 
 ```powershell
 if (Test-Path -LiteralPath .env) { throw 'Existing .env found. Keep it and check the reuse notes.' }
@@ -90,7 +90,7 @@ Remove-Variable template, bytes
 
 Success is silent. The template enables local demo access and sample data, selects `LLM_MODE=SIMULATOR` and leaves `GROQ_API_KEY` empty. Never share `.env`, put its values in a browser or print the full Compose configuration.
 
-**Reusing an installation?** Keep its original `.env` and database password. A second directory named `AgentNetwork` can still share the same Compose project. Use a dedicated laptop or check with the owner before touching existing services. If the installation uses `LIVE_GROQ`, do not launch a task. On your own idle demo installation, set only `LLM_MODE=SIMULATOR` in the private root file and follow the recreation step in section 9. If another user has active work, leave it running and use a separate machine.
+**Reusing an installation?** Keep its original `.env` and database password. A second directory named `AgentNetwork` can still share the same Compose project. Use a dedicated laptop or check with the owner before touching existing services. Run all Compose commands in the same project context, including cleanup. If the installation uses `LIVE_GROQ`, do not launch a task. On your own idle demo installation, set only `LLM_MODE=SIMULATOR` in the private root file and follow the recreation step in section 9. If another user has active work, leave it running and use a separate machine.
 
 ### 3.3 Start and check the backend
 
@@ -136,11 +136,11 @@ Wait for the server to be ready. Leave **B** open. In **A**, open the site in th
 Start-Process 'http://127.0.0.1:3000'
 ```
 
-Expect the Marketplace with **Guest** and **Local demo · SIMULATOR**. If you see only a recorded introduction, fix the API connection before judging. If the provider says **LIVE_GROQ**, stop here. Live tool choices can cost money.
+Expect the Marketplace with **Guest** and **Local demo · SIMULATOR**. On mobile, open the menu and choose **Settings**. The mode is a snapshot from the API. Recheck the worker in **A** if anything has restarted. If you see only a recorded introduction, fix the API connection before judging. If the provider says **LIVE_GROQ**, stop here. Live tool choices can cost money.
 
 ## 4. Guided tour of the application
 
-The pictures below are reference captures from different simulator sessions. IDs, clocks and running totals will differ. Record your own task ID and the two verdicts before changing roles.
+The pictures below come from different simulator sessions. The recorded Network Explorer example inside the app comes from an earlier Groq task. IDs, clocks and running totals will differ. Record your own task ID and the two verdicts before changing roles.
 
 ### 4.1 Marketplace and agent profiles
 
@@ -150,9 +150,7 @@ The pictures below are reference captures from different simulator sessions. IDs
 4. Open **Capabilities** to see Beacon's skill (`statistics_analysis`), version (`v1`), input format (`text/csv`), availability and demo benchmark version. To see which tools actually ran, check **Activity** in [Mission Control](#44-mission-control) after launching a task.
 5. Open **Receipts** to see any recent receipt IDs.
 
-![Guest Marketplace with featured Coordinator Orbit, Analyst Beacon and Verifier Vela](screenshots/marketplace.png)
-
-*The three featured cards introduce the roles. The network preview is recorded. On a narrow screen use the menu to navigate. [See the mobile Marketplace](screenshots/mobile.png).*
+[Desktop Marketplace](screenshots/marketplace.png) · [Mobile Marketplace](screenshots/mobile.png). Look for the three featured cards above the recorded network preview. On a narrow screen use the menu to navigate.
 
 | Number | Plain meaning | Fresh Beacon profile |
 | --- | --- | --- |
@@ -187,8 +185,8 @@ The pictures below are reference captures from different simulator sessions. IDs
 1. Return to **Marketplace** and select **Run guided demo**, or use **New Task**.
 2. Keep **Synthetic placement CSV** selected. A CSV is a table saved as plain text. The sample is already on the server. No download or upload is needed.
 3. Select **Validate dataset**. Expect **500 raw**, **480 valid** and **20 excluded**. The long SHA-256 value is a fingerprint of the file. You can compare it to the result later.
-4. Select **Choose workflow** and read **Review workflow**. The backend chooses the agents. Select **Review launch**.
-5. Check **SIMULATOR · Local demo** again, then click **Start verified analysis** once. The API accepts the request, gives it a task ID and leaves the worker to process it. The browser opens Mission Control.
+4. Select **Choose workflow** and read **Review workflow**. This is a description of the workflow. The worker selects the agents after submission. Select **Review launch**.
+5. Check **SIMULATOR · Local demo** again, then click **Start verified analysis** once. The API accepts the request, gives it a task ID and leaves the worker to process it. The browser opens Mission Control. If the request times out, retry from the same launch screen. Reloading or validating again can create a new key and submit a duplicate task.
 
 ![Create task at Ready to launch with the synthetic row counts and Start verified analysis button](screenshots/judge-launch.png)
 
@@ -209,14 +207,14 @@ The pictures below are reference captures from different simulator sessions. IDs
 
 ![Active Mission Control with Stop task, the task network, selection evidence and activity timeline](screenshots/mission.png)
 
-*This earlier simulator capture shows work in progress. The Verifier has a different owner and uses a separate calculation called the oracle. All roles still run in the same managed backend.*
+*This earlier simulator capture shows work in progress. The Verifier has a different owner from the Analyst. The highlighted role reflects the workflow phase. Use the tool entries in Activity to identify who actually acted.*
 
 ### 4.5 Results and evidence
 
-1. Choose **View result**. Under **Verified result**, require both **Independent oracle · Pass** and **Agent Verifier · Pass**. The oracle recalculates the expected answer from the CSV. The Verifier issues a verdict. The worker requires agreement.
+1. Choose **View result**. Under **Verified result**, require both **Independent oracle · Pass** and **Agent Verifier · Pass**. The oracle recalculates the expected answer from the CSV. The simulator copies that decision into the Verifier verdict. The worker requires agreement. The independent check is a separate Python calculation, and both roles run in the same backend.
 2. Match the input fingerprint and check `500 = 480 + 20`. Open **Excluded rows (20)** to see which records were left out and why. A valid student can still be ineligible for placement.
-3. Under **Placement by branch**, check the IT row. **102 of 147** eligible students were placed, or **69.39%**. Mean compensation is **17.42** and the median is **16.60**. The mean is the average, the median is the middle value. CTC means cost to company and LPA means lakhs per annum, in units of 100,000 per year.
-4. Under **Trust receipts · 3**, use **Copy receipt ID**. A receipt is a reference to an evaluated outcome. A first-attempt success produces one for coordination, one for analysis and one for verification. The list does not label the roles or promise an order. Compare the IDs with each profile's **Receipts** tab. You cannot independently verify their contents here.
+3. Under **Placement by branch**, check the IT row. **102 of 147** eligible students were placed, or **69.39%**. Mean compensation is **17.42** and the median is **16.60**. These figures cover placed students. The mean is the average. The median splits the sorted values in half. CTC means cost to company and LPA means lakhs per annum, in units of 100,000 per year.
+4. Under **Trust receipts · 3**, use **Copy receipt ID**. A receipt is a reference to an evaluated outcome. A first-attempt success produces one for coordination, one for analysis and one for verification. The list does not label the roles or promise an order. Open each participating profile, reload it to refresh the cached directory, then compare its **Receipts** tab with the saved IDs. Each profile lists up to 20 recent IDs. You cannot independently verify their contents here.
 5. Open **Task history** or **Tasks** to find this session's result. In **Network → Evidence source**, select the entry starting with the first eight characters of your task ID to inspect your run. Reopen Beacon's profile, refresh the page and select **Outcomes**. With a fresh seed and this one success, expect **9 successes and 2 failures**, up from 8 and 2. Competence stays 85.
 
 ![Verified placement report with two Pass indicators, three branches, row counts and three copyable receipt IDs](screenshots/results.png)
@@ -262,12 +260,12 @@ Refresh [the local site](http://127.0.0.1:3000) and select **Defense Lab**. Chec
 **Question.** Could someone take credit for another developer's agent by copying a proof? A digital signature is like a seal on a particular message. Anyone with the public key can check it. Only the holder of the corresponding private key should be able to make it. A challenge includes a one-use random value so a recording of a valid reply cannot serve as a fresh answer.
 
 1. In **Defense Lab**, find **Impersonation & replay** and the description *Submit a wrong signature and replay a used proof.*
-2. Click **Run isolated simulation** on that card. One run tries a different account, a wrong key, a legitimate proof and reuse of the proof.
+2. Click **Run isolated simulation** on that card. One run tests a different account, a wrong key, a legitimate proof and reuse of the proof.
 3. Wait for **Simulation passed** and **Invalid and repeated proofs denied. No trust granted.** Record the new ID. [Compare the left card](screenshots/defense.png).
 
 **Backend test** — [`test_register_agent_ed25519_and_replay`](../tests/test_backend.py#L88). The server binds ownership to the registering account. A different account gets HTTP 404 on both challenge and proof requests. A signature from the wrong key gets 403. The correct owner and key get 200 once. Reusing that proof or submitting the other outstanding proof after verification gets 403.
 
-**What must change?** Only the valid proof advances the registration to `PENDING_CERTIFICATION`. Denials are logged. No unauthorized owner gains control, no reputation row is created and the agent remains ineligible.
+**What must change?** Only the valid proof advances the registration to `PENDING_CERTIFICATION`. Invalid signatures and replay attempts create security incidents. A cross-owner request returns 404 before signature verification. No unauthorized owner gains control, no reputation row is created and the agent remains ineligible.
 
 **PASS establishes** account isolation, signature checking and single-use acceptance in this scenario. It cannot identify a real person, recover a stolen private key or certify a skill.
 
@@ -307,7 +305,7 @@ You may have selected the wrong file or changed your mind. Closing a tab leaves 
 
 1. With the first task finished, confirm both services are in simulator mode as in section 3.3. Start another **New Task** with the same sample. Use **Validate dataset → Choose workflow → Review launch → Start verified analysis**.
 2. As soon as Mission Control opens, select **Stop task → Confirm stop**. **Keep running** dismisses the prompt without cancelling.
-3. Look for **Cancellation requested**, then a final **Cancelled** status. A fast update can skip the intermediate label. Refresh the same tab and verify that **Cancelled** remains, no new tools run and **View result** is absent.
+3. Look for **Cancellation requested**, then a final **Cancelled** status. If Activity contains no tool entries, record a stop before tool execution. Only claim an in-progress tool sequence if earlier actions appear. A fast update can skip the intermediate label. Refresh the same tab and verify that **Cancelled** remains, no new tools run and **View result** is absent.
 4. If the task already ended, record that it finished first. A completed task stays completed. Use the controlled exercise below to avoid a race with the simulator.
 
 ### Repeatable alternative for a fast laptop
@@ -325,7 +323,7 @@ Use this only on a dedicated, idle simulator installation with one worker. It de
 
 **What happens to late work?** When the owner’s Stop commits first, the API invalidates the worker's permission to save the pending step. A provider call already sent can still finish and incur charges. The worker must discard late actions, reports, verdicts and reputation changes. Previously committed outcomes remain. The browser alone cannot establish all those database guarantees.
 
-**Separate historical evidence.** In the [previous Groq cancellation test](IMPLEMENTATION_STATUS.md), 11 simulator actions preceded one real Verifier request. A valid PASS arrived after Stop. The action count stayed at 11, result access returned HTTP 409 and there were no verdicts, outcomes or receipts. Counters were unchanged. This guide does not repeat that paid-provider experiment. The [simulator tests](../tests/test_backend.py#L206) also check action and outcome counts after Stop.
+**Separate historical evidence.** In the [previous Groq cancellation test](IMPLEMENTATION_STATUS.md), 11 simulator actions preceded one real Verifier request. A valid PASS arrived after Stop. The action count stayed at 11, result access returned HTTP 409 and there were no verdicts, outcomes or receipts. Counters were unchanged. This guide does not repeat that paid-provider experiment. The [Stop test](../tests/test_backend.py#L206) checks stored actions and outcomes. The [in-flight tests](../tests/test_backend.py#L297) use controlled decisions without a Groq call.
 
 If you followed the recommended order, continue with [the three attacks](#5-security-attack-demonstrations). If you already ran them, proceed to [Developer Studio](#7-developer-studio-demonstration) or [interpret your results](#8-how-to-interpret-results).
 
@@ -343,7 +341,7 @@ If you followed the recommended order, continue with [the three attacks](#5-secu
 
 4. Copy just the first line, a 44-character Base64 representation of the 32 public bytes, into **Ed25519 public key (Base64)**. Base64 represents binary data as text. Select **Register agent**. The agent is now `PENDING_PROOF`. Never paste a private key into the site, chat or a file.
 5. Select **Request challenge**. Copy the whole **Canonical challenge** field into the waiting prompt in **A** and press Enter once. Do not reformat it. The challenge lasts five minutes and binds this action, agent, intended service, challenge ID, key ID, random one-time value and expiry. “Canonical” means both sides use the exact same compact JSON text with sorted keys. The command signs its UTF-8 bytes without a trailing newline.
-6. Copy the resulting 88-character Base64 signature into **Signature (Base64)**. Click **Verify ownership**. The server checks the signature against the registered public key and consumes the challenge. If it expires, request a fresh challenge and sign it with the same key. The example process exits after one signature, so if you lose the disposable key, leave that fictional registration pending and start a new example.
+6. Copy the resulting 88-character Base64 signature into **Signature (Base64)**. Click **Verify ownership**. The server checks the signature against the registered public key and consumes the challenge. If the signer is still waiting when the challenge expires, choose **Renew challenge** and sign the new text. The example process exits after signing once. If the key is gone, leave that fictional registration pending and start a new example.
 7. Expect **Key possession verified** and `PENDING_CERTIFICATION`. Select **Return to Studio** to see your registration.
 
 ![Developer Studio confirms Key possession verified while explicitly showing PENDING_CERTIFICATION](screenshots/judge-ownership.png)
@@ -357,7 +355,7 @@ Keep the task ID, the two verdicts, receipt IDs and three lab run IDs in your ju
 | Evidence to inspect | What it establishes | What it leaves open |
 | --- | --- | --- |
 | **Completed** and a report for your task ID | This workflow returned an accepted answer | Performance on other datasets |
-| Both checks show **Pass** | The Verifier and separate numerical calculation agreed | Independent organizations or independently deployed services |
+| Both checks show **Pass** | The report matched the reference calculation. In the simulator the Verifier repeats that outcome | Independent organizations or independently deployed services |
 | **Activity** with role, tool and sequence | The worker recorded tool actions for this task | A simulator action gives no evidence of live model reasoning |
 | Three receipt IDs after one successful attempt | Outcome references were issued for the three roles | Detailed receipt inspection and independent validation |
 | **Selection evidence** with rejection reasons | The recorded selection applied eligibility and owner rules | Whether two nominal owners collude |
@@ -367,20 +365,25 @@ Keep the task ID, the two verdicts, receipt IDs and three lab run IDs in your ju
 
 ### Local validation record
 
-The walkthrough was checked against [the source revision](https://github.com/9553943884pavan-alt/AgentNetwork/commit/c4a14760c40fa05510705ad9a19c0f5e5880452e) on Windows using PowerShell 7.7, Node 24, Python 3.12 and Docker Desktop. A separate Compose project and alternate loopback ports kept the existing application untouched.
+The [delivery audit revision](https://github.com/9553943884pavan-alt/AgentNetwork/commit/10982906caf107d86809d050d83b3e3604be72a8) was tested on 28 December 2026 with PowerShell 7.7, Node 24, Python 3.12 and Docker Desktop on Windows. The [earlier walkthrough](https://github.com/9553943884pavan-alt/AgentNetwork/blob/10982906caf107d86809d050d83b3e3604be72a8/docs/JUDGE_DEMO_GUIDE.md#local-validation-record) records a separate run.
 
-- **Executed** — private clone, template setup, Compose build, PostgreSQL readiness, migration head `0001_initial`, API checks, worker mode, `npm ci`, frontend build and Python test installation. Both task states remained in PostgreSQL across a Compose stop and start.
-- **Observed through the browser and PostgreSQL** — one simulator report with 500/480/20 rows, two passing checks, 12 actions, three outcomes and three receipts. A second task stopped before assignment had zero actions, outcomes and receipts. The browser also completed a disposable ownership proof and all three isolated lab runs.
-- **Automated checks** — 32 backend tests passed using SQLite. All 15 Chromium tests passed with the [browser suite's separate simulator](../frontend/tests/simulator.py), including mobile Stop, owner isolation and role restrictions. These checks overlap with the lab scenarios.
-- **Checked against source** — the normal launcher commands on occupied ports 3000 and 8000. The isolated browser checks started the same Next.js and local Operator entry points directly on alternate ports. The Python signing example was verified separately with a sample message. The browser test signed a real challenge with an ephemeral key. GitHub sign-in, opening the default browser from PowerShell, mode switching and failure recovery instructions were reviewed without deliberately breaking a working installation. Live Groq evidence above is historical.
+| Check | Observed in the delivery audit |
+| --- | --- |
+| Fresh setup | Private clone, random local credentials, Compose build, healthy PostgreSQL, Alembic current and head `0001_initial`, API alive and ready, API and worker in `SIMULATOR`, `npm ci`, frontend build and Python test environment. |
+| Chromium and PostgreSQL | Task `82a4266b-28d7-4840-9cf9-48a0034e9d8d` had 21 events, 12 tool actions, two passes, 500 raw rows, 480 valid and 20 excluded. Three outcomes and three receipts were stored. The clipboard matched the selected ID, and the three participating profiles showed the same IDs as the result. Beacon moved from 8 to 9 successes. |
+| Stop and restart | Both immediate Stop and the worker-paused exercise ended in `CANCELLED` before any tools ran. Each had zero actions, outcomes and receipts. After Compose stop and start, the completed task, both cancellations and all three receipts persisted. A fresh Guest session had empty history. |
+| Developer | The Python example signed the browser's actual challenge using a disposable key. Verification succeeded and the registration remained pending certification. |
+| Automated suites | SQLite 32 passed. PostgreSQL 38 passed and the opt-in Groq case skipped. Node 5 passed. Chromium 15 passed with the [separate browser simulator](../frontend/tests/simulator.py). The suites and lab scenarios overlap. |
 
-The following identifiers came from the separate Operator walkthrough on 28 December 2026. They differ from the earlier screenshot. They are transient test run references, distinct from task Trust Receipts.
+**Execution limits.** The default ports were occupied. The audit used an isolated Compose project on port 8329 and started the same Next.js and Operator entry points directly on 3329–3331. It used Chromium automation in place of the default browser shortcut and stopped the test processes programmatically. The default-port launcher, interactive GitHub login, provider switching and troubleshooting failures were reviewed without interrupting existing services. No paid inference was run.
+
+**Fresh Operator results.** These temporary test run IDs are separate from task Trust Receipts and the earlier screenshot.
 
 | Scenario | Observed result | Run ID |
 | --- | --- | --- |
-| Impersonation & replay | Simulation passed | `1ddefeeb-9561-406f-979e-e50436430767` |
-| Fake reviews | Simulation passed | `e68ce0d0-6a32-46b9-9756-3e4597f624c1` |
-| Incorrect work | Simulation passed | `b46cc34d-5193-4427-9554-16355e45b7a7` |
+| Impersonation & replay | Simulation passed | `b012c5ea-d770-45ce-8e6e-c676a84f5fcb` |
+| Fake reviews | Simulation passed | `5c46b5cc-ea72-4ea4-b4e3-8f30b315158b` |
+| Incorrect work | Simulation passed | `cbaeb7c8-d6e3-4ff7-824d-03149c981fdb` |
 
 ## 9. Troubleshooting
 
@@ -411,7 +414,7 @@ docker compose up -d --no-deps --force-recreate api worker
 
 1. Complete or stop active tasks and save the evidence you need. Closing the browser or stopping the website does not cancel a task.
 2. In **B**, press **Ctrl+C** to stop the foreground frontend. Close the Operator terminal when finished.
-3. In **A**, run `docker compose stop` to stop this project's services. Use `docker compose ps -a` to confirm they exited. The `pg_data` and `shared_files` volumes remain intact. Keep the matching private `.env`.
+3. In **A**, run `docker compose stop` to stop this project's services. Use `docker compose ps -a` to confirm they exited. The `pg_data` and `shared_files` volumes remain intact. During this audit the idle API and worker exited with code 137 on Stop and PostgreSQL exited with 0. Both application services restarted successfully. Finish active work first because a container stop can force a process to exit. Keep the matching private `.env`.
 4. To resume unchanged services, run `docker compose start` in **A**, repeat section 3.3's checks and run `.\Start-Frontend.ps1` in **B** from `frontend`. Expect a new Guest session.
 
 **MVP boundary.** Temporary local sessions are for a controlled evaluation. PostgreSQL records can outlive frontend access. The simulator tests coordination with managed agents and synthetic data. Production login, durable session recovery, remote agents, developer certification and detailed receipt verification remain outside this demo.
