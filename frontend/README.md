@@ -98,7 +98,7 @@ Invoke-RestMethod http://127.0.0.1:8000/ready
 docker compose exec -T worker printenv LLM_MODE
 ```
 
-Look for healthy PostgreSQL 16 and running API and worker containers. Only PostgreSQL has a Compose health check. The API runs migrations and initializes demo data on startup. Health returns `alive` and `llm_mode`. Readiness returns `ready` after a database query. **Confirm both the API and worker say `SIMULATOR` for cost-free tasks.** If either says `LIVE_GROQ`, follow the [provider switch instructions](../README.md#windows-quick-start) when the installation is idle. Start a fresh page load after changing modes.
+Look for healthy PostgreSQL 16 and running API and worker containers. Only PostgreSQL has a Compose health check. The API runs migrations and initializes demo data on startup. Health returns `alive` and `llm_mode`. Readiness returns `ready` after a database query. **Confirm both the API and worker say `SIMULATOR` for cost-free tasks.** If either says `LIVE_GROQ`, follow the [provider switch instructions](../README.md#switching-providers) when the installation is idle. The mode label reflects the API at session initialization. After a provider change, check both processes again and reload the page.
 
 **Frontend terminal.** In another PowerShell window at the root, run these commands in order. Keep this window open while using the app.
 
@@ -190,7 +190,7 @@ The [catch-all handler](app/api/%5B...path%5D/route.ts) exports GET and POST. It
 - **Request boundary.** Host must be `127.0.0.1:<port>` or `localhost:<port>`. The configured upstream port must be one to five digits. Require the UI header, exact `http://<Host>` Origin for POST and for any request carrying Origin, and `same-origin` if `Sec-Fetch-Site` is present. The Operator listener adds stricter checks.
 - **Path and body.** At most three alphanumeric or hyphenated segments follow `/api`. POST requires `Content-Length`. Declared limits are 8,192 bytes normally and 5,242,880 for upload. Zod checks UUIDs, the nonnegative integer event cursor and strict task, registration and proof payloads. The handler constructs fixed bodies for actions such as Stop. It does not parse every POST into a schema.
 - **Upstream.** The server sets `X-Demo-User` from the session and `X-Demo-Token` from its process environment. It adds `Idempotency-Key` on creation. Fetch targets `http://127.0.0.1:<port>`, rejects redirects, disables caching and times out after 12 seconds **per upstream request**. JSON responses to the browser use `Cache-Control: no-store`.
-- **Errors.** Failed upstream HTTP calls keep their status. The handler returns only `{ status }` for errors. Invalid JSON or Zod input maps to 422, unexpected failures to 503. `ApiError` selects a generic message. A browser timeout or network failure also appears as backend unavailable. Check the failing request in DevTools before assuming the worker stopped.
+- **Errors.** Failed upstream HTTP calls keep their status. The handler returns only `{ status }` for errors. Invalid JSON or Zod input maps to 422, unexpected failures to 503. `ApiError` selects a generic message. A browser timeout or network failure can reject the fetch without an HTTP status. Check the failing request in DevTools before assuming the worker stopped.
 
 ### Endpoint map
 
@@ -205,7 +205,7 @@ Each row identifies an actual BFF branch. FastAPI paths below are relative to `/
 | Submit analysis | `POST /api/tasks` | `GET /datasets/demo`, conditional `GET /tasks/{id}` for Guest, `POST /tasks` | All, sample or session upload | 202 task ID, status and polling metadata |
 | List references | `GET /api/history` | None | Current session | 200 `Entry[]` newest first |
 | Read status | `GET /api/tasks/{id}` | `GET /tasks/{id}` | History membership and backend owner | 200 `Task` with attempt, assignments and `stop_allowed` |
-| Read new activity | `GET /api/tasks/{id}/events?after=N` | `GET /tasks/{id}/events?after=N&limit=200` | Same owner checks | 200 `Delta` with redacted candidates and next cursor |
+| Read new activity | `GET /api/tasks/{id}/events?after=N` | `GET /tasks/{id}/events?after=N&limit=200` | Same owner checks | 200 `Delta` with unscored candidate identities masked and next cursor |
 | Retrieve report | `GET /api/tasks/{id}/result` | `GET /tasks/{id}/result` | Same checks, completed task | 200 report, verification, hash and receipt IDs |
 | Human Stop | `POST /api/tasks/{id}/stop` | `POST /tasks/{id}/stop` with reason `Human Stop` | Same owner checks | 200 JSON with status, including possible `ALREADY_TERMINAL` |
 | Register | `POST /api/agents` | `POST /agents` | D/O, backend assigns owner | 201 agent ID and `PENDING_PROOF` |
@@ -223,8 +223,8 @@ Choose **one** foreground command in `frontend` after building. The [launcher](S
 
 | Mode | Launch command | Allowed | Rejected or limited |
 | --- | --- | --- | --- |
-| Guest | `.\Start-Frontend.ps1` | Seeded agents, sample work, own history/results/Stop, recorded evidence | No uploads, registration, proofs or test execution. Five distinct launch keys and one active sample at a time. |
-| Developer | `.\Start-Frontend.ps1 -Role developer` | Guest features plus synthetic uploads and managed registrations for this owner | No lab execution. Twenty launch keys and ten stored uploads. |
+| Guest | `.\Start-Frontend.ps1` | Seeded agents, sample work, own history/results/Stop, recorded evidence | No uploads, registration, proofs or test execution. Five distinct keys. A new key checks the latest task in history. |
+| Developer | `.\Start-Frontend.ps1 -Role developer` | Sample tasks, synthetic uploads and managed registrations for this owner | No lab execution. Twenty launch keys and ten stored uploads. |
 | Operator | `.\Start-Frontend.ps1 -Role operator` | Developer features and three fixed lab scenarios | Same data quotas as Developer. No arbitrary command, role override or access to other sessions' tasks. |
 
 For Operator, install the [test environment](#checks) first. In the same frontend shell set the interpreter and start the local listener.
@@ -297,7 +297,7 @@ sequenceDiagram
     end
 ```
 
-**Submission.** [NewTask](app/tasks/new/page.tsx) creates a UUID when the user validates the input. Retrying the launch with the same state keeps that key. Returning to input and validating again creates another. The BFF accepts only `key` and `dataset_id`, sets `placement_analysis` and `placement-csv-v1`, and rejects simultaneous submits in one session with 409. A new Guest key also checks the newest task for a nonterminal state. Keys count toward quota before the upstream POST returns. FastAPI reuses an owner/key request with matching content and rejects a changed body with 409. After a timeout retry the same launch before starting a different one.
+**Submission.** [NewTask](app/tasks/new/page.tsx) creates a UUID when the user validates the input. Retrying the launch with the same state keeps that key. Returning to input and validating again creates another. The BFF accepts only `key` and `dataset_id`, sets `placement_analysis` and `placement-csv-v1`, and rejects simultaneous submits in one session with 409. A new Guest key also checks the newest task for a nonterminal state. Keys count toward quota before the upstream POST returns. FastAPI reuses an owner/key request with matching content and rejects a changed body with 409. If FastAPI commits but the response is lost, the task may be missing from history. The Guest check cannot count work it cannot see. Retry the same launch without reloading or revalidating. A new key can create a second task.
 
 **Polling.** [`useTimeline`](lib/task.ts) fetches status, then [`catchUp`](lib/domain.ts) starts at the last cached sequence or zero. Each full page advances via `next_cursor`. A short page or non-advancing cursor ends the loop. A map keyed by sequence collapses overlap, and the result is sorted numerically. A poll can collect final events even when that status read reports completion.
 
@@ -314,7 +314,7 @@ sequenceDiagram
 
 ### From events to nodes and edges
 
-The single custom node type `role` uses the keys of `skills` in insertion order. The Coordinator sits above the Analyst and Verifier. Its identity comes from the first Coordinator event. The other two IDs come from the task's current attempt. Names resolve against the visible directory, falling back to an ID prefix or **Awaiting assignment**. A node can show **Current role**, a tool count, **Assigned** or **Awaiting event**. The selected node gets a separate outline.
+The single custom node type `role` uses the keys of `skills` in insertion order. The Coordinator sits above the Analyst and Verifier. Its identity comes from the first Coordinator event. FastAPI derives **Current role** from the task phase. For example, `VERIFYING` highlights the Verifier even while the Coordinator requests the check. Use Activity for attribution. The other two IDs come from the task's current attempt. Names resolve against the visible directory, falling back to an ID prefix or **Awaiting assignment**. A node can show **Current role**, a tool count, **Assigned** or **Awaiting event**. The selected node gets a separate outline.
 
 The latest `SELECTION` event marks the attempt boundary. Network uses only later events for edges and Analyst/Verifier counts. Coordinator counts span the timeline. For a session task each relationship appears only after its matching tool occurs. The first match supplies the event number.
 
@@ -336,11 +336,11 @@ Arrows indicate direction. The verdict edge only shows that a verdict was submit
 | --- | --- |
 | [Marketplace and discovery](components/market.tsx) | `useAgents` loads `GET /api/agents`. The handler requests 100 summaries, filters to fixtures plus owned registrations for non-guests, then expands at most 30 in batches of four. Each expansion fetches profile and trust in parallel. A failed expansion can fail the whole query. There is no directory pagination in the UI. |
 | [Directory and comparison](components/market.tsx) | Header search sends `?skill=` to the directory. The component matches name, skill key, label and description locally, filters role/status, sorts by name or evidence count and compares up to three entries. Sorting cannot change backend selection. |
-| [Agent profile](components/market.tsx) | Reads the first skill and first claim from the aggregated directory. Overview shows owner and provenance. Outcomes shows seeded successes and failures. Capabilities shows skill, v1, CSV, availability and optional benchmark. Reviews is explanatory only. Missing trust means no scores. |
+| [Agent profile](components/market.tsx) | Reads the first skill and first claim from the aggregated directory. Overview shows owner and provenance. Outcomes shows current counters, including fictional starting values. Capabilities shows skill, v1, CSV, availability and optional benchmark. Reviews is explanatory only. Missing trust means no scores. |
 | [Create task and upload](app/tasks/new/page.tsx) | Input → Validate → Workflow → Launch. Sample validation uses fetched metadata. For uploads the client checks nonempty `.csv` and size, then sends raw bytes. The BFF requires `text/csv` and creates `placement.csv` multipart data. [FastAPI validation](../agentnetwork/placement.py) distinguishes structural errors from excluded records. Changing file resets validation. |
-| [Mission Control](components/tasks.tsx) | `Mission` combines current status, session dataset hash, graph, candidates and newest-first `Activity`. The event count includes state changes. Tool rows can show model, expandable agent ID and provider retry delay. The completion link is separate from the verified label. |
-| [Human Stop](components/tasks.tsx) | `stop_allowed` governs visibility. A native dialog asks for confirmation. The mutation posts to the owned task's Stop route and invalidates its mission query on settlement. Check for cancellation requested, already terminal or final cancellation. A successful HTTP response alone does not mean `CANCELLED`. |
-| [Results](components/tasks.tsx) | The completed report shows both verdicts, policy version, raw/valid/excluded totals, hash, branch table and expandable exclusions. Missing numeric values render as a dash. [`verified`](lib/domain.ts) requires `COMPLETED` and two `PASS` values. A returned report can display without the verified heading. |
+| [Mission Control](components/tasks.tsx) | `Mission` combines current status, session dataset hash, graph, candidates and newest-first `Activity`. The event count includes state changes. Tool rows show the model and expandable agent ID. Separate `PROVIDER_DEFERRED` events show HTTP status, retry number and delay. The completion link is separate from the verified label. |
+| [Human Stop](components/tasks.tsx) | `stop_allowed` governs visibility. A native dialog asks for confirmation. The mutation posts to the owned task's Stop route and invalidates its mission query on settlement. The button is disabled while submitting, after a successful request or during cancellation. Check for cancellation requested, already terminal or final cancellation. A successful HTTP response alone does not mean `CANCELLED`. |
+| [Results](components/tasks.tsx) | The completed report shows both verdicts, policy version, raw/valid/excluded totals, hash, branch table and expandable exclusions. Missing numeric values render as a dash. [`verified`](lib/domain.ts) requires `COMPLETED` and two `PASS` values. A returned report can display without the verified heading. In the simulator, the Verifier copies the oracle decision. The independent calculation compares two Python implementations. |
 | [Trust receipts](lib/client.tsx) | `Receipts` consumes report IDs or up to 20 recent profile IDs from [FastAPI](../agentnetwork/api.py). Clipboard failure leaves selectable text and manual instructions. Empty lists are explicit. There is no receipt lookup, role-by-position guarantee or independent validation UI. |
 | [Task history](components/tasks.tsx) | `GET /api/history` returns references with ID, timestamp, sample flag and hash. Filter by ID locally. Each displayed row resolves current status, known names and any completed result. A row failure has its own retry. There is no recovery from PostgreSQL through this screen. |
 | [Defense Lab](app/defense/page.tsx) | Each card owns a mutation for one scenario. The recorded paragraph is always visible. A successful run adds a transient timestamp and ID. See [execution boundaries](#defense-lab-security). |
@@ -371,7 +371,7 @@ The listener sets a process flag. A normal Next server with only Operator enviro
 
 Each run gets a temporary working directory and explicit environment. Python uses `-I -B`, pytest plugin autoload and the cache provider are disabled, and the subprocess receives no inherited demo token, provider key or PostgreSQL test URL. The environment sets a memory SQLite URL, while the [pytest fixture](../tests/conftest.py) creates a temporary file-backed SQLite database and storage under the test path. The runner limits execution to 30 seconds and buffered output to 65,536 bytes, cleans up in `finally` and releases its busy flag.
 
-A successful process must also print `1 passed`. The server returns a UUID, test name and ISO timestamp. The UI repeats predetermined explanatory text alongside that metadata. Failures surface through the BFF error path. The test runner is trusted local code with workstation privileges. These regression tests provide neither an operating-system sandbox nor a production penetration test.
+A successful process must also print `1 passed`. The server returns a UUID, test name and ISO timestamp. The UI shows a predefined summary with the time and run ID. Pytest output and database records stay on the server. Failures surface through the BFF error path. The test runner is trusted local code with workstation privileges. These regression tests provide neither an operating-system sandbox nor a production penetration test.
 
 ## UI/UX design system
 
@@ -389,11 +389,14 @@ Use `Heading`, `Status`, `Notice` and `Receipts` from [lib/client.tsx](lib/clien
 
 Preserve the skip link, labeled controls, current-page navigation, Ctrl/Cmd+K search, native dialogs, keyboard-scrollable result tables and reduced-motion rules. Use native constraints for immediate feedback, explicit error text for rejected uploads and server validation for all privileged operations.
 
-| Desktop Marketplace | Mobile Marketplace |
-| --- | --- |
-| [![Desktop Guest marketplace with three role cards, demo scores and recorded network](../docs/screenshots/marketplace.png)](../docs/screenshots/marketplace.png) | [![Mobile Guest marketplace with compact navigation and stacked agent cards](../docs/screenshots/mobile.png)](../docs/screenshots/mobile.png) |
+**Responsive reference.** Compare the [desktop Marketplace](../docs/screenshots/marketplace.png) with the mobile capture below. The header collapses to a menu and the three agent cards stack in one column. Both captures use the Chromium simulator suite.
 
-*Recorded Chromium simulator captures. Open either image at full size. See also [Network Explorer](../docs/screenshots/network.png) and [Mission Control](../docs/screenshots/mission.png).*
+<details>
+<summary>Mobile Marketplace at 390 px wide</summary>
+
+[![Mobile Guest Marketplace with compact navigation and stacked agent cards](../docs/screenshots/mobile.png)](../docs/screenshots/mobile.png)
+
+</details>
 
 ## Testing and quality assurance
 
@@ -487,7 +490,7 @@ Run Docker commands at the repository root and npm commands in `frontend`. For a
 
 **Keep this MVP on a trusted local workstation.** Do not host it publicly, expose it through a tunnel or reverse-proxy the Operator listener. Any browser that can reach an instance receives its configured role. A local relay that removes forwarding headers can look like a local client. A private GitHub repository does not protect a running process.
 
-- The BFF limits where credentials travel and what the browser can request. Origin checks, SameSite and a custom header reduce unwanted cross-site requests. They do not authenticate a person or protect against compromised local software or same-origin script execution.
+- The BFF limits where credentials travel and what the browser can request. Its roles and quotas apply to this web process only. [FastAPI demo auth](../agentnetwork/auth.py) accepts an asserted demo username from direct loopback clients or a caller with the shared bridge token. Anyone holding that token can assert a different demo identity. Origin checks, SameSite and a custom header reduce unwanted cross-site requests. They do not authenticate a person or protect against compromised local software or same-origin script execution.
 - [Next configuration](next.config.ts) disables the powered-by header and sets `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` and `X-Content-Type-Options: nosniff`. Keep API credentials, provider keys, raw CSVs and private signing keys out of client bundles, recordings and analytics.
 - The backend has a [bearer-token validation path](../agentnetwork/auth.py). This web application uses demo headers and has no production OIDC login or per-user operator authorization. Production deployment requires verified identity integration, HTTPS, Secure cookies, durable shared session storage and stronger isolation of privileged operations.
 - PostgreSQL persistence does not restore the frontend's reference map. A restart or multiple independent Next.js processes can break access. Persistent owner-scoped history, detailed receipt APIs, certification, remote agents and a full human adjudication workflow remain outstanding.
