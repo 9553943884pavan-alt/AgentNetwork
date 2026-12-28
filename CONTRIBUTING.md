@@ -1,6 +1,6 @@
 # Contributing to AgentNetwork
 
-Use the [quick start](README.md) for local development and the [testing guide](docs/TESTING.md) for isolation. This repository currently covers the backend. Frontend implementation awaits the separate design.
+Use the [quick start](README.md) for local development and the [testing guide](docs/TESTING.md) for isolation. For UI or API changes, run the [frontend checks](frontend/README.md) and reconcile the pinned OpenAPI document.
 
 ## Before changing code
 

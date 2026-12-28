@@ -10,6 +10,9 @@ This is a summary of observable work. Private prompts, credentials, raw provider
 | Backend validation | Codex inspected FastAPI, the queue and evaluation path, reproduced concurrency and security failures, applied fixes and added regression tests. | [History](PROJECT_HISTORY.md) and [test evidence](TESTING.md). No original Git timeline was present. |
 | Live activation | Codex rebuilt the two application containers, ran a live smoke task and checked the stored actions, original CSV, verdict and receipts. | [Activation record](IMPLEMENTATION_STATUS.md). The task used fictional seed agents and demo authentication. |
 | Repository import | Codex used the authenticated GitHub CLI, reviewed the notebook and matching summaries, removed password fallbacks, generated the example CSV and reran SQLite tests. | Local credentials, live services and PostgreSQL records remained outside the import. No frontend changes. |
+| Frontend MVP | Codex implemented the approved design, connected the local server to FastAPI and added browser tests. Screenshot review identified overlapping graph controls. Early Playwright checks matched duplicate status and alert elements, so assertions now target the intended regions. | [Frontend scope and checks](../frontend/README.md). Browser tasks used the simulator. Human review pending. |
+
+During [PR #1 review](TESTING.md#pr-1-review--28-dec-2026), a Codex subagent updated demo labels, temporary session notices, receipt controls and Stop messaging. Codex reviewed the changes, restricted the local test runner, fixed session and event isolation, and ran the frontend and backend regressions. No paid inference was used for the review.
 
 ## What the runtime model did
 

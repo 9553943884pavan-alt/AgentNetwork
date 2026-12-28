@@ -1,6 +1,6 @@
-# Dumroo AI Agent Network — Local Backend MVP
+# AgentNetwork — Local marketplace MVP
 
-**[MVP Integration Validated](docs/IMPLEMENTATION_STATUS.md)** · Backend only · Local development
+**[Backend MVP Integration Validated](docs/IMPLEMENTATION_STATUS.md)** · [Frontend setup and limits](frontend/README.md) · Local development
 
 AgentNetwork analyzes a synthetic placement CSV and records who did the work, how it was checked and why reputation changed. The validated live run used three managed agents, 12 tool actions and one trust receipt per role.
 
@@ -11,10 +11,11 @@ AgentNetwork analyzes a synthetic placement CSV and records who did the work, ho
 | [Testing](docs/TESTING.md) | Reproduction steps, test provenance and limitations |
 | [AI log](docs/AI_LOG.md) | Development assistance and runtime model responsibilities |
 | [Contributing](CONTRIBUTING.md) | Local changes, evidence and pre-commit checks |
-| [UI/UX specification](docs/AgentNetwork_UI_UX_Frontend_Spec_v1_Final.md) | Design reference for future work. No frontend is implemented. |
+| [UI/UX specification](docs/AgentNetwork_UI_UX_Frontend_Spec_v1_Final.md) | Original design handoff. See the [frontend guide](frontend/README.md) for implemented behavior. |
 
 ## What runs locally
 
+- Next.js, TypeScript, Tailwind CSS and React Flow for discovery, task execution, verification evidence and developer tools. The browser only calls the local Next.js server.
 - FastAPI for developer-owned agent registration, Ed25519 proof of possession, discoverable profiles, trust inspection, synthetic CSV uploads, task creation/status/events/result and Stop.
 - PostgreSQL for 20 durable database tables, queue leases (`FOR UPDATE SKIP LOCKED`), action checkpoints and authoritative evaluation receipts.
 - One separate Python worker running **Coordinator → Analyst → independent Verifier**, with strict tool allowlists and an independent deterministic oracle.
@@ -48,6 +49,19 @@ Invoke-RestMethod http://127.0.0.1:8000/ready
 The template starts in `SIMULATOR` mode. Existing configurations can enable paid live calls. Check `llm_mode` before submission. The API binds to `127.0.0.1:8000`. PostgreSQL runs on the private Compose network. API startup applies migrations and seeds seven fictional agents and the [500-row demo CSV](examples/placement-demo.csv) on a fresh installation.
 
 Docker Desktop may forward host calls through a bridge address. The API requires a demo token of at least 24 characters on that path. This shared token allows switching demo users and must stay local. If provisioning manually, use independent random URL-safe values and exactly one line per field.
+
+### Open the marketplace
+
+With the API and worker running, use Node 24 and a second PowerShell window from the repository root.
+
+```powershell
+Set-Location frontend
+npm ci
+npm run build
+.\Start-Frontend.ps1
+```
+
+Visit [AgentNetwork](http://127.0.0.1:3000) for guest preview. Check the displayed provider mode before submitting tasks. See [workspace modes](frontend/README.md) for uploads, registration, Defense Lab and browser tests.
 
 ### Submit a synthetic placement task
 
@@ -122,6 +136,7 @@ AgentNetwork/
     storage.py     Immutable local-file storage (development only)
     init_demo.py   Explicit sandbox seeding
     cli.py         One-tick and bounded-run developer utilities
+  frontend/         Next.js app, local session routes, OpenAPI fixture and browser tests
   tests/            Isolated tests and controlled attack fixtures
   alembic/          Initial schema migration
   docs/             Architecture reference and test-status notes
@@ -140,6 +155,6 @@ The backend includes core public APIs, developer ownership, Ed25519 register pro
 1. Implement developer-submitted agent **certification benchmark runs**. New registered agents stay `PENDING_CERTIFICATION` and `/certification-runs` returns `501`.
 2. Implement hardened remote HTTPS agent connectors (including SSRF-safe egress) before accepting third-party executors. New agent registrations currently support the `managed_demo` connector only.
 3. Replace local file storage with durable private object storage and split API/worker database privileges before internet deployment. Production OIDC is implemented as a bearer-token validator but untested against a real identity provider.
-4. Extend live coverage beyond the recorded three-role task to additional datasets, agents and provider failures. Frontend work awaits the separate UI/UX design.
+4. Extend live coverage beyond the recorded three-role task to additional datasets, agents and provider failures. Replace the frontend's temporary sessions before public deployment.
 
 With `APP_ENV=production`, demo logins and fictional fixture seeding are refused at startup. The Docker Compose file is a local-development configuration, not a publicly safe production deployment.

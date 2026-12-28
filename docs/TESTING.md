@@ -64,3 +64,30 @@ try {
 ```
 
 For a full service smoke test, follow the [README](../README.md). Check `/health`, `/ready`, the worker mode and `alembic current` against `alembic heads`. Submit one fresh idempotency key and reuse it for network retries. Inspect the ordered events and the final report. Confirm the actual model on all actions, distinct Analyst and Verifier owners, matching oracle and verifier verdicts and one receipt for each accepted role. This changes persistent task and reputation records. Never use a real user CSV for smoke tests.
+
+## Frontend MVP · 28 Dec 2026
+
+- The production build, ESLint and strict TypeScript passed. Node passed five unit and contract checks. The final Chromium run passed all 12 Playwright cases with no skips. Earlier runs caught ambiguous test locators and a module-mode mismatch during setup. The full suite was rerun after correction.
+- Browser tests used a separate FastAPI server, TaskWorker and temporary SQLite database in SIMULATOR mode. They covered both input paths, verification and receipts, mobile Stop, unauthorized access, duplicate submission, real Ed25519 proof and three operator-only scenario runs. They also exercised loading, offline evidence, retry and empty search.
+- Automated axe checks covered marketplace, graph, list and result views. Marketplace overflow checks covered widths 320, 390, 640, 768, 1280 and 1600. These checks do not establish full WCAG conformance or cross-browser compatibility.
+- Independent backend reruns passed 32 SQLite checks and 38 tests on a separate temporary PostgreSQL 16 container. The opt-in Groq Stop test was skipped. Both runs emitted the existing Starlette TestClient warning. No new paid inference or migration was performed.
+
+## PR #1 review · 28 Dec 2026
+
+The final production build, ESLint and strict TypeScript checks passed. Node passed 5/5 checks and Chromium passed 15/15 [Playwright cases](../frontend/tests/browser.spec.ts) in one run. Earlier runs caught a session initialization race in the test, an ambiguous alert selector, a page setup timeout and an expiry issue with the browser clock eight hours ahead. The UI now uses the server's remaining duration for its timer.
+
+| Review | Observed result |
+| --- | --- |
+| Authorization | Guest upload, registration and lab requests denied. Developer CSV and offline proof succeeded under the developer role. A normal Next server configured as operator returned guest. Role claims in headers, JSON and query parameters did not grant access. |
+| Defense Lab | The dedicated loopback server rejected changed Host and forwarding headers with 403. Unknown scenario rejected. All three fixed simulator regressions ran successfully. This requires a trusted local machine. |
+| Session boundaries | A different session could not read task events or results, stop the task or challenge another owner's agent. The directory and selection event omitted the other developer's pending identity. |
+| Expiry and restart | Simulated eight-hour expiry, reload and cookie loss passed. In a separate manual process check, restarting Next during a simulator task returned 401 for the previous cookie. The new owner had empty history and received 404 for the old task. |
+| Execution | Real FastAPI and TaskWorker with disposable SQLite and SIMULATOR completed sample and uploaded analyses. Mobile Human Stop reached CANCELLED. Poll counts stayed fixed beyond a two-second interval after completion and cancellation. |
+| Evidence | Demo score and recording labels were visible. The result displayed both PASS verdicts and three receipt IDs. Keyboard copy matched the displayed ID. A missing clipboard prompted manual copy. No detailed receipt verification is available. |
+| Accessibility | Keyboard navigation, six viewport widths, mobile menu and graph list passed. Selected desktop and mobile views passed automated axe checks. Other browsers and a full WCAG audit remain untested. |
+
+Backend reruns passed 32 SQLite tests and 38 tests with isolated PostgreSQL 16. The paid Groq test was skipped. Both runs emitted the existing Starlette TestClient deprecation warning. The running Compose services were left in place.
+
+See [reproduction steps](../frontend/README.md) and screenshots from the review run.
+
+[Marketplace](screenshots/marketplace.png) · [Mobile](screenshots/mobile.png) · [Network](screenshots/network.png) · [Mission Control](screenshots/mission.png) · [Results](screenshots/results.png) · [Defense Lab](screenshots/defense.png)

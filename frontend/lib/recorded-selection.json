@@ -1,0 +1,126 @@
+{
+  "at": "2026-12-28T07:29:10.533492+00:00",
+  "type": "SELECTION",
+  "details": {
+    "analyst": "10f83f3f",
+    "attempt": 1,
+    "verifier": "0ce8995f",
+    "analyst_candidates": [
+      {
+        "name": "analyst-beacon",
+        "score": {
+          "C": 85.0,
+          "N": 12,
+          "R": 78.57142857142857,
+          "S": 81.14285714285714,
+          "f": 2,
+          "s": 10,
+          "history_origin": "FICTIONAL_SEED",
+          "benchmark_version": "FICTIONAL_SEED_v1",
+          "certification_origin": "FICTIONAL_SEED"
+        },
+        "reasons": [],
+        "agent_id": "10f83f3f",
+        "eligible": true,
+        "owner_id": "92a9a1e8"
+      },
+      {
+        "name": "analyst-atlas",
+        "score": {
+          "C": 90.0,
+          "N": 5,
+          "R": 71.42857142857143,
+          "S": 78.85714285714286,
+          "f": 1,
+          "s": 4,
+          "history_origin": "FICTIONAL_SEED",
+          "benchmark_version": "FICTIONAL_SEED_v1",
+          "certification_origin": "FICTIONAL_SEED"
+        },
+        "reasons": [],
+        "agent_id": "1f8ff535",
+        "eligible": true,
+        "owner_id": "19adcd73"
+      },
+      {
+        "name": "analyst-cygnus",
+        "score": {
+          "C": 100.0,
+          "N": 18,
+          "R": 95.0,
+          "S": 97.0,
+          "f": 0,
+          "s": 18,
+          "history_origin": "FICTIONAL_SEED",
+          "benchmark_version": "FICTIONAL_SEED_v1",
+          "certification_origin": "FICTIONAL_SEED"
+        },
+        "reasons": [
+          "NOT_ACTIVE"
+        ],
+        "agent_id": "7ae7e571",
+        "eligible": false,
+        "owner_id": "7a964b5e"
+      }
+    ],
+    "verifier_candidates": [
+      {
+        "name": "verifier-vela",
+        "score": {
+          "C": 95.0,
+          "N": 12,
+          "R": 85.71428571428571,
+          "S": 89.42857142857142,
+          "f": 1,
+          "s": 11,
+          "history_origin": "FICTIONAL_SEED",
+          "benchmark_version": "FICTIONAL_SEED_v1",
+          "certification_origin": "FICTIONAL_SEED"
+        },
+        "reasons": [],
+        "agent_id": "0ce8995f",
+        "eligible": true,
+        "owner_id": "eb153eaf"
+      },
+      {
+        "name": "verifier-quartz",
+        "score": {
+          "C": 95.0,
+          "N": 10,
+          "R": 83.33333333333333,
+          "S": 88.0,
+          "f": 1,
+          "s": 9,
+          "history_origin": "FICTIONAL_SEED",
+          "benchmark_version": "FICTIONAL_SEED_v1",
+          "certification_origin": "FICTIONAL_SEED"
+        },
+        "reasons": [
+          "OWNER_CONFLICT"
+        ],
+        "agent_id": "4b185236",
+        "eligible": false,
+        "owner_id": "92a9a1e8"
+      },
+      {
+        "name": "verifier-nova",
+        "score": {
+          "C": 90.0,
+          "N": 5,
+          "R": 71.42857142857143,
+          "S": 78.85714285714286,
+          "f": 1,
+          "s": 4,
+          "history_origin": "FICTIONAL_SEED",
+          "benchmark_version": "FICTIONAL_SEED_v1",
+          "certification_origin": "FICTIONAL_SEED"
+        },
+        "reasons": [],
+        "agent_id": "b270c64c",
+        "eligible": true,
+        "owner_id": "e292974b"
+      }
+    ]
+  },
+  "sequence": 6
+}
