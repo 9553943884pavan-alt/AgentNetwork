@@ -1,0 +1,13 @@
+*
+!agentnetwork/
+!agentnetwork/*.py
+!alembic/
+!alembic/*.py
+!alembic/versions/
+!alembic/versions/*.py
+!alembic/script.py.mako
+!alembic.ini
+!pyproject.toml
+**/__pycache__/
+**/*.pyc
+**/.env*

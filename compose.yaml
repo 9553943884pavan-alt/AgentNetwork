@@ -1,0 +1,47 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: agentnetwork
+      POSTGRES_USER: agentapi
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agentapi -d agentnetwork"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    networks: [private]
+  api:
+    build: .
+    command: ["sh", "-c", "alembic upgrade head && python -m agentnetwork.init_demo && uvicorn agentnetwork.main:app --host 0.0.0.0 --port 8000"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://agentapi:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/agentnetwork
+    ports: ["127.0.0.1:8000:8000"]
+    volumes:
+      - shared_files:/srv/agentnetwork/storage
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [private]
+  worker:
+    build: .
+    command: ["python", "-m", "agentnetwork.worker"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://agentapi:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/agentnetwork
+    volumes:
+      - shared_files:/srv/agentnetwork/storage
+    depends_on:
+      postgres:
+        condition: service_healthy
+      api:
+        condition: service_started
+    networks: [private]
+volumes:
+  pg_data:
+  shared_files:
+networks:
+  private: {}
