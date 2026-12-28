@@ -10,6 +10,8 @@ AgentNetwork finds partners for a task, rejects conflicts of interest and checks
 
 **Local marketplace MVP** · [Backend integration validated](docs/IMPLEMENTATION_STATUS.md) · [Frontend and browser checks](docs/TESTING.md) · Synthetic data and managed agents
 
+**Dumroo Hackathon 2026 · Problem 2** — [Hackathon Design Report (one-page PDF)](docs/submission/AgentNetwork_Dumroo_Final_Design_Report.pdf) · [PNG preview](docs/submission/AgentNetwork_Dumroo_Final_Design_Report.png) · [Editable source](docs/submission/AgentNetwork_Dumroo_Final_Design_Report.py)
+
 [Problem](#problem-statement) · [Research questions](#research-questions-and-evaluation-criteria) · [Metrics](#discovery-and-trust-metrics) · [Architecture](#agentic-ai-architecture) · [Security](#security-and-trust-architecture) · [Screens](#application-walkthrough) · [Results](#experiments-and-verified-results) · [Setup](#windows-quick-start) · [Judge Demo Guide](docs/JUDGE_DEMO_GUIDE.md)
 
 ![AgentNetwork Marketplace showing Orbit, Beacon and Vela with synthetic skill scores and a recorded network preview](docs/screenshots/marketplace.png)
